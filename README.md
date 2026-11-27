@@ -7,7 +7,7 @@
 **Hackathon:** HSK Chain Seoul AI × DeFi Hackathon 2026  
 **Track:** Agent Payments & A2A Settlement (HSP)  
 **Network:** HSK Chain  
-**Project status:** In development — features and commands below describe the intended MVP, not a claim of a completed deployment.
+**Project status:** MVP implemented (smart contract, TypeScript workspaces, Express API, SQLite audit store, React + wagmi dashboard, and Foundry + Vitest E2E tests). HSK Mainnet deployment address is pending live mainnet broadcast before hackathon submission.
 
 ---
 
@@ -146,90 +146,114 @@ The registry must **not** treat a self-reported payment as cryptographic proof o
 | Database | PostgreSQL (or SQLite for a local MVP) |
 | Evidence hashing | Keccak-256 or SHA-256, consistently defined per record |
 
-## Proposed repository layout
+## Repository layout
 
 ```text
 proofpay-ai/
 ├── apps/
-│   ├── web/                 # React dashboard
-│   └── api/                 # Express API and task orchestration
+│   ├── web/                 # React + Vite + Tailwind + wagmi dashboard
+│   └── api/                 # Express API, SQLite audit store, orchestrator & receipt attester
 ├── packages/
-│   ├── agents/              # Buyer, provider and verifier agents
-│   ├── hsp/                 # HSP payment adapter and verification
-│   └── shared/              # Types, schemas and policy rules
+│   ├── agents/              # Buyer, competing provider agents, and deterministic/LLM verifier
+│   ├── hsp/                 # EIP-712 mandate builder, signature verifier, and HSP adapter
+│   └── shared/              # Domain types, Zod schemas, hashing, HSK chain metadata & policy guard
 ├── contracts/
 │   ├── src/
 │   │   └── TaskReceiptRegistry.sol
 │   ├── test/
+│   │   ├── TaskReceiptRegistry.t.sol
+│   │   └── utils/Vm.sol
 │   └── script/
-├── docs/                    # Screenshots, architecture, demo notes
+│       └── DeployTaskReceiptRegistry.s.sol
+├── docs/
+│   ├── architecture.md
+│   └── demo-walkthrough.md
 ├── .env.example
+├── LICENSE
 └── README.md
 ```
 
-> This is a proposed structure; directories and package scripts will be added as implementation progresses.
-
-## Getting started (planned development workflow)
+## Getting started
 
 ### Prerequisites
 
 - Node.js 20+ and npm
-- Foundry (`forge` and `cast`)
-- An LLM API key or locally hosted model
-- HSP Coordinator access / required API credentials
-- A wallet configured for HSK Chain
-- Test HSK for development and HSK for mainnet deployment gas
+- Foundry (`forge`, `cast`, and `anvil` for local on-chain attestation tests)
+- Optional: an OpenAI-compatible `LLM_API_KEY` (deterministic verifier and providers run out of the box without one)
+- Optional for live HSP settlement: HSP Coordinator URL and API credentials (`HSP_MODE=live`)
+- A wallet configured for HSK Chain (Testnet `133` / Mainnet `177`)
 
-### Install
-
-After the monorepo is scaffolded:
+### Install and run locally
 
 ```bash
 npm install
+npm run build:libs
 cp .env.example .env
-```
-
-Populate the environment values, then run the scripts once implemented:
-
-```bash
 npm run dev
 ```
 
-### Planned environment variables
+- API server: `http://localhost:4000` (`GET /api/health`)
+- Web dashboard: `http://localhost:5173`
+
+### Environment variables
+
+See [`.env.example`](./.env.example) for the complete template:
 
 ```dotenv
 # Application
 PORT=4000
-DATABASE_URL=postgresql://user:password@localhost:5432/proofpay
+CORS_ORIGIN=http://localhost:5173
+SQLITE_PATH=./data/proofpay.sqlite
 
-# AI model (provider-specific)
-LLM_API_KEY=replace_me
+# Optional AI model (OpenAI-compatible)
+LLM_API_KEY=
+LLM_BASE_URL=https://api.openai.com/v1
+LLM_MODEL=gpt-4o-mini
 
-# HSK Chain
+# HSK Chain (Testnet: 133 | Mainnet: 177 | Local Anvil: 31337)
 HSK_RPC_URL=https://testnet.hsk.xyz
 HSK_CHAIN_ID=133
 
-# HSP - use the exact values supplied by the HSP documentation/account
-HSP_COORDINATOR_URL=replace_me
-HSP_API_KEY=replace_me
+# HSP (use HSP_MODE=live with official Coordinator credentials, or sandbox locally)
+HSP_MODE=sandbox
+HSP_COORDINATOR_URL=
+HSP_API_KEY=
+HSP_SUPPORTED_ASSET=USDC
+HSP_ASSET_ADDRESS=0x0000000000000000000000000000000000000001
+HSP_ASSET_DECIMALS=6
 
-# Filled after contract deployment
+# On-chain TaskReceiptRegistry attestation (dedicated attester key — NEVER the user's payment wallet)
 TASK_RECEIPT_REGISTRY_ADDRESS=
+ATTESTER_PRIVATE_KEY=
 ```
 
-These are **proposed application configuration names**, not a claim that HSP requires environment variables with these exact names. Never commit `.env`, signing keys, wallet recovery phrases, or API tokens.
+Never commit `.env`, signing keys, wallet recovery phrases, or API tokens.
 
-### Build and test contracts
-
-Once contract files exist:
+### Run tests and builds
 
 ```bash
+# Run all TypeScript workspace unit + HTTP + live Anvil E2E tests and Foundry tests
+npm run test:all
+
+# Build every package and production web bundle
+npm run build
+
+# Build and test smart contracts directly
 cd contracts
 forge build
 forge test -vvv
 ```
 
-The deployment script and verification commands will be documented after the registry is implemented.
+### Deploy `TaskReceiptRegistry.sol`
+
+```bash
+cd contracts
+DEPLOYER_PRIVATE_KEY=0x<key> INITIAL_ATTESTER=0x<attester_address> \
+forge script script/DeployTaskReceiptRegistry.s.sol:DeployTaskReceiptRegistry \
+  --rpc-url https://testnet.hsk.xyz --broadcast
+```
+
+See [`docs/demo-walkthrough.md`](./docs/demo-walkthrough.md) for local Anvil and HSK Mainnet (`https://mainnet.hsk.xyz`) deployment steps.
 
 ## HSK Chain network configuration
 
@@ -307,7 +331,7 @@ By connecting task outcomes, payment mandates, wallet authorization, HSP settlem
 
 ## License
 
-License to be selected before public release.
+MIT License — see [`LICENSE`](./LICENSE).
 
 ---
 
