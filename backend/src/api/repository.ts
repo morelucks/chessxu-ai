@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import type {
   AuditEvent,
+  ChessTacticsCriteria,
   Hex,
   HspMandateMessage,
   HspTypedData,
@@ -13,6 +14,7 @@ import type {
   TaskDetailResponse,
   TaskRecord,
   TaskStatus,
+  TaskType,
   VerificationCheck,
   VerificationResult
 } from "../shared/index.js";
@@ -21,6 +23,7 @@ import type { SqliteDatabase } from "./db.js";
 interface TaskRow {
   id: string;
   task_id_bytes32: string;
+  task_type: string;
   title: string;
   prompt: string;
   max_budget: string;
@@ -30,6 +33,7 @@ interface TaskRow {
   chain_id: number;
   payer_address: string;
   criteria_json: string;
+  chess_criteria_json: string | null;
   status: string;
   selected_provider_id: string | null;
   selected_quote_id: string | null;
@@ -44,6 +48,7 @@ export class ProofPayRepository {
     return {
       id: row.id,
       taskIdBytes32: row.task_id_bytes32 as Hex,
+      taskType: (row.task_type as TaskType) || "price_report",
       title: row.title,
       prompt: row.prompt,
       maxBudget: row.max_budget,
@@ -53,6 +58,9 @@ export class ProofPayRepository {
       chainId: row.chain_id,
       payerAddress: row.payer_address as Hex,
       criteria: JSON.parse(row.criteria_json) as TaskCriteria,
+      chessCriteria: row.chess_criteria_json
+        ? (JSON.parse(row.chess_criteria_json) as ChessTacticsCriteria)
+        : undefined,
       status: row.status as TaskStatus,
       selectedProviderId: row.selected_provider_id ?? undefined,
       selectedQuoteId: row.selected_quote_id ?? undefined,
@@ -65,14 +73,15 @@ export class ProofPayRepository {
     this.db
       .prepare(
         `INSERT INTO tasks (
-          id, task_id_bytes32, title, prompt, max_budget, asset_symbol, asset_address,
-          asset_decimals, chain_id, payer_address, criteria_json, status,
+          id, task_id_bytes32, task_type, title, prompt, max_budget, asset_symbol, asset_address,
+          asset_decimals, chain_id, payer_address, criteria_json, chess_criteria_json, status,
           selected_provider_id, selected_quote_id, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         task.id,
         task.taskIdBytes32,
+        task.taskType,
         task.title,
         task.prompt,
         task.maxBudget,
@@ -82,6 +91,7 @@ export class ProofPayRepository {
         task.chainId,
         task.payerAddress,
         JSON.stringify(task.criteria),
+        task.chessCriteria ? JSON.stringify(task.chessCriteria) : null,
         task.status,
         task.selectedProviderId ?? null,
         task.selectedQuoteId ?? null,

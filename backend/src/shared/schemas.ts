@@ -18,7 +18,17 @@ export const taskCriteriaSchema = z.object({
   customInstructions: z.string().max(1000).optional()
 });
 
+export const taskTypeSchema = z.enum(["chess_tactics", "price_report"]);
+
+export const chessTacticsCriteriaSchema = z.object({
+  fen: z.string().min(10).max(160),
+  goal: z.enum(["checkmate", "legal_best_line"]).default("checkmate"),
+  maxPlies: z.number().int().min(1).max(10).default(3),
+  requireExplanation: z.boolean().default(true)
+});
+
 export const createTaskInputSchema = z.object({
+  taskType: taskTypeSchema.default("price_report"),
   title: z.string().min(3).max(120).default("Competitor Price Intelligence Report"),
   prompt: z.string().min(10).max(2000),
   maxBudget: z
@@ -32,10 +42,21 @@ export const createTaskInputSchema = z.object({
     message: "Chain ID must be HSK Mainnet (177), HSK Testnet (133), or Local Anvil (31337)"
   }),
   payerAddress: hexAddressSchema,
-  criteria: taskCriteriaSchema.default({})
+  criteria: taskCriteriaSchema.default({}),
+  chessCriteria: chessTacticsCriteriaSchema.optional()
 });
 
 export type CreateTaskInput = z.infer<typeof createTaskInputSchema>;
+
+export const chessTacticsSolutionSchema = z.object({
+  startFen: z.string().min(10),
+  movesSan: z.array(z.string().min(1)).min(1).max(20),
+  resultingFen: z.string().min(10),
+  pgn: z.string(),
+  isCheckmate: z.boolean(),
+  evaluation: z.string().min(1),
+  explanation: z.string().min(1)
+});
 
 export const competitorPriceProductSchema = z.object({
   name: z.string().min(1),

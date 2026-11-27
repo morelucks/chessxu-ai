@@ -18,6 +18,7 @@ export function openDatabase(sqlitePath: string): SqliteDatabase {
     CREATE TABLE IF NOT EXISTS tasks (
       id TEXT PRIMARY KEY,
       task_id_bytes32 TEXT NOT NULL UNIQUE,
+      task_type TEXT NOT NULL DEFAULT 'price_report',
       title TEXT NOT NULL,
       prompt TEXT NOT NULL,
       max_budget TEXT NOT NULL,
@@ -27,6 +28,7 @@ export function openDatabase(sqlitePath: string): SqliteDatabase {
       chain_id INTEGER NOT NULL,
       payer_address TEXT NOT NULL,
       criteria_json TEXT NOT NULL,
+      chess_criteria_json TEXT,
       status TEXT NOT NULL,
       selected_provider_id TEXT,
       selected_quote_id TEXT,
@@ -142,6 +144,17 @@ export function openDatabase(sqlitePath: string): SqliteDatabase {
     CREATE INDEX IF NOT EXISTS idx_verifications_task ON verifications(task_id);
     CREATE INDEX IF NOT EXISTS idx_audit_task ON audit_events(task_id);
   `);
+
+  // Safe migration for pre-existing local SQLite databases
+  const taskCols = (db.prepare("PRAGMA table_info(tasks)").all() as Array<{ name: string }>).map(
+    (c) => c.name
+  );
+  if (!taskCols.includes("task_type")) {
+    db.exec("ALTER TABLE tasks ADD COLUMN task_type TEXT NOT NULL DEFAULT 'price_report'");
+  }
+  if (!taskCols.includes("chess_criteria_json")) {
+    db.exec("ALTER TABLE tasks ADD COLUMN chess_criteria_json TEXT");
+  }
 
   return db;
 }

@@ -7,6 +7,7 @@ function makeTask(overrides: Partial<TaskRecord> = {}): TaskRecord {
   return {
     id,
     taskIdBytes32: deriveTaskIdBytes32(id),
+    taskType: "price_report",
     title: "Competitor Price Report",
     prompt: "Find a provider to generate a competitor-price report with at least 5 products, source references, and a valid JSON summary.",
     maxBudget: "1.00",

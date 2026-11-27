@@ -149,7 +149,7 @@ export function App() {
               <div className="flex items-center gap-2">
                 <h1 className="text-lg font-bold tracking-tight text-white">ProofPay AI</h1>
                 <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] uppercase text-emerald-300">
-                  HSK Chain × HSP
+                  ChessXU × HSK Chain × HSP
                 </span>
               </div>
               <p className="text-xs text-slate-400">
@@ -285,6 +285,7 @@ export function App() {
                         </div>
                         <div className="mt-1 flex items-center justify-between font-mono text-[11px] text-slate-400">
                           <span>
+                            {task.taskType === "chess_tactics" ? "CHESS · " : "REPORT · "}
                             Cap {task.maxBudget} {task.assetSymbol}
                           </span>
                           <span>{new Date(task.createdAt).toLocaleTimeString()}</span>
@@ -311,6 +312,7 @@ export function App() {
               <>
                 <OfferBoard task={activeDetail.task} quotes={activeDetail.quotes} />
                 <VerificationPanel
+                  taskType={activeDetail.task.taskType}
                   submissions={activeDetail.submissions}
                   verifications={activeDetail.verifications}
                 />

@@ -12,6 +12,8 @@ export type TaskStatus =
   | "attested"
   | "failed";
 
+export type TaskType = "chess_tactics" | "price_report";
+
 export interface TaskCriteria {
   minProducts: number;
   requireSources: boolean;
@@ -20,9 +22,27 @@ export interface TaskCriteria {
   customInstructions?: string;
 }
 
+export interface ChessTacticsCriteria {
+  fen: string;
+  goal: "checkmate" | "legal_best_line";
+  maxPlies: number;
+  requireExplanation: boolean;
+}
+
+export interface ChessTacticsSolution {
+  startFen: string;
+  movesSan: string[];
+  resultingFen: string;
+  pgn: string;
+  isCheckmate: boolean;
+  evaluation: string;
+  explanation: string;
+}
+
 export interface TaskRecord {
   id: string;
   taskIdBytes32: Hex;
+  taskType: TaskType;
   title: string;
   prompt: string;
   maxBudget: string;
@@ -32,6 +52,7 @@ export interface TaskRecord {
   chainId: number;
   payerAddress: Hex;
   criteria: TaskCriteria;
+  chessCriteria?: ChessTacticsCriteria;
   status: TaskStatus;
   selectedProviderId?: string;
   selectedQuoteId?: string;

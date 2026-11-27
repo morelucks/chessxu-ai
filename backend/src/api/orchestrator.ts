@@ -6,7 +6,7 @@ import {
   type TaskDetailResponse,
   type TaskRecord
 } from "../shared/index.js";
-import { BuyerAgent } from "../agents/index.js";
+import { BuyerAgent, CURATED_CHESS_PUZZLES } from "../agents/index.js";
 import { HspCoordinatorClient, prepareUnsignedMandate } from "../hsp/index.js";
 import type { AppConfig } from "./config.js";
 import type { ProofPayRepository } from "./repository.js";
@@ -32,9 +32,20 @@ export class TaskOrchestrator {
   createTask(input: CreateTaskInput): TaskDetailResponse {
     const now = new Date().toISOString();
     const id = `task_${crypto.randomUUID().slice(0, 12)}`;
+    const chessCriteria =
+      input.taskType === "chess_tactics"
+        ? (input.chessCriteria ?? {
+            fen: CURATED_CHESS_PUZZLES[0].fen,
+            goal: "checkmate" as const,
+            maxPlies: CURATED_CHESS_PUZZLES[0].maxPlies,
+            requireExplanation: true
+          })
+        : undefined;
+
     const task: TaskRecord = {
       id,
       taskIdBytes32: deriveTaskIdBytes32(id),
+      taskType: input.taskType,
       title: input.title,
       prompt: input.prompt,
       maxBudget: input.maxBudget,
@@ -44,6 +55,7 @@ export class TaskOrchestrator {
       chainId: input.chainId,
       payerAddress: input.payerAddress,
       criteria: input.criteria,
+      chessCriteria,
       status: "created",
       createdAt: now,
       updatedAt: now
@@ -54,8 +66,12 @@ export class TaskOrchestrator {
       task.id,
       "TASK_CREATED",
       task.payerAddress,
-      `Created task "${task.title}" with max budget ${task.maxBudget} ${task.assetSymbol} on chain ${task.chainId}.`,
-      { criteria: task.criteria, taskIdBytes32: task.taskIdBytes32 }
+      `Created ${task.taskType === "chess_tactics" ? "chess tactics" : "price report"} task "${task.title}" with max budget ${task.maxBudget} ${task.assetSymbol} on chain ${task.chainId}.`,
+      {
+        taskType: task.taskType,
+        criteria: task.taskType === "chess_tactics" ? task.chessCriteria : task.criteria,
+        taskIdBytes32: task.taskIdBytes32
+      }
     );
 
     return this.repo.getTaskDetail(task.id)!;

@@ -10,6 +10,11 @@ import {
   type TaskRecord
 } from "../shared/index.js";
 import { callLlmJson, type LlmConfig } from "./llm.js";
+import {
+  CURATED_CHESS_PUZZLES,
+  createHallucinatedChessAttempt,
+  solveChessTactics
+} from "./chessSolver.js";
 
 export interface ProviderAgent {
   id: string;
@@ -136,20 +141,34 @@ export function createAlphaFastProvider(
   return {
     ...meta,
     createQuote(task) {
+      const isChess = task.taskType === "chess_tactics";
       return {
         id: `quo_${crypto.randomUUID().slice(0, 12)}`,
         taskId: task.id,
         providerId: meta.id,
-        providerName: meta.name,
+        providerName: isChess ? "BlitzLLM Chess Guesser" : meta.name,
         providerAddress: meta.address,
         price: "0.40",
-        estimatedSeconds: 4,
-        pitch: "Fast low-cost pricing scrape delivered in seconds.",
+        estimatedSeconds: 3,
+        pitch: isChess
+          ? "Ultra-fast intuition move prediction (no engine rules verification)."
+          : "Fast low-cost pricing scrape delivered in seconds.",
         status: "offered",
         createdAt: new Date().toISOString()
       };
     },
     async deliver(task, quote) {
+      if (task.taskType === "chess_tactics") {
+        const fen = task.chessCriteria?.fen ?? CURATED_CHESS_PUZZLES[0].fen;
+        const artifact = createHallucinatedChessAttempt(fen);
+        return makeSubmission(
+          task,
+          quote,
+          { ...meta, name: quote.providerName },
+          artifact
+        );
+      }
+
       const artifact: CompetitorPriceReport = {
         summary: `Rapid competitor price snapshot for "${task.title}" covering ${task.criteria.minProducts} vendors. Average price is $82.15 USD.`,
         generatedAt: new Date().toISOString(),
@@ -178,20 +197,35 @@ export function createBetaVerifyProvider(
   return {
     ...meta,
     createQuote(task) {
+      const isChess = task.taskType === "chess_tactics";
       return {
         id: `quo_${crypto.randomUUID().slice(0, 12)}`,
         taskId: task.id,
         providerId: meta.id,
-        providerName: meta.name,
+        providerName: isChess ? "GrandmasterVerify Engine" : meta.name,
         providerAddress: meta.address,
         price: "0.60",
-        estimatedSeconds: 8,
-        pitch: "Full competitor-price report with audited HTTPS source links and structured JSON summary.",
+        estimatedSeconds: 6,
+        pitch: isChess
+          ? "Exhaustive tactical search with deterministic FIDE move legality and checkmate proof."
+          : "Full competitor-price report with audited HTTPS source links and structured JSON summary.",
         status: "offered",
         createdAt: new Date().toISOString()
       };
     },
     async deliver(task, quote, llmConfig) {
+      if (task.taskType === "chess_tactics") {
+        const fen = task.chessCriteria?.fen ?? CURATED_CHESS_PUZZLES[0].fen;
+        const maxPlies = task.chessCriteria?.maxPlies ?? 3;
+        const artifact = solveChessTactics(fen, maxPlies);
+        return makeSubmission(
+          task,
+          quote,
+          { ...meta, name: quote.providerName },
+          artifact
+        );
+      }
+
       if (llmConfig?.apiKey) {
         const llmResult = await callLlmJson<CompetitorPriceReport>(llmConfig, [
           {

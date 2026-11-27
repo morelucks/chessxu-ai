@@ -79,9 +79,20 @@ flowchart TD
 | On-chain task receipts | Associates task evidence and settlement references |
 | User dashboard | Shows tasks, quotes, approvals, payments, and receipts |
 
-**Initial demo scope:** one buyer agent, two provider agents, one verifier, one supported payment asset, and one receipt-registry contract. The project will prioritize a working end-to-end flow over breadth.
+**Initial demo scope:** one buyer agent, two provider agents, one deterministic + LLM verifier supporting two verifiable task verticals (**Chess Tactics Proof** via `chess.js` + interactive board replay, and **Competitor Price Report** via Zod schema & HTTPS source checks), one supported payment asset, and one receipt-registry contract.
 
-## Example use case
+## Example use cases
+
+### 1. Chess Tactics Proof (`chessxu.xyz` flagship visual demo)
+
+A user submits a chess position (FEN) such as Paul Morphy's Opera Mate-in-2 with a `1.00` token max budget:
+
+1. **BlitzLLM Chess Guesser** bids `0.40` but hallucinates an illegal checkmate move (`Qh7#`).
+2. The deterministic `chess.js` verifier replays the board, catches the illegal move at ply 1, and blocks payment.
+3. **GrandmasterVerify Engine** bids `0.60` and returns the verified forced mate (`1. Qb8+ Nxb8 2. Rd8#`) with exact resulting FEN and PGN.
+4. The user replays the verified checkmate right on the interactive chessboard, signs the EIP-712 HSP payment mandate, settles via HSP, and attests the FEN + PGN evidence hash on HSK Chain.
+
+### 2. Competitor Price Report (commercial / DeFi research demo)
 
 A user asks:
 

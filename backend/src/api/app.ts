@@ -6,7 +6,7 @@ import {
   getChainConfig,
   submitSignedMandateSchema
 } from "../shared/index.js";
-import { BuyerAgent } from "../agents/index.js";
+import { BuyerAgent, CURATED_CHESS_PUZZLES } from "../agents/index.js";
 import { HspCoordinatorClient } from "../hsp/index.js";
 import { loadConfig, type AppConfig } from "./config.js";
 import { openDatabase, type SqliteDatabase } from "./db.js";
@@ -65,6 +65,10 @@ export function createApp(overrides: Partial<AppConfig> = {}): ApiContext {
       registryAddress: config.taskReceiptRegistryAddress ?? null,
       llmEnabled: Boolean(config.llmConfig.apiKey)
     });
+  });
+
+  app.get("/api/chess/puzzles", (_req, res) => {
+    res.json({ puzzles: CURATED_CHESS_PUZZLES });
   });
 
   app.get("/api/tasks", (_req, res) => {

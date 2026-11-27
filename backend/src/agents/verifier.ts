@@ -1,7 +1,10 @@
 import crypto from "node:crypto";
+import { Chess } from "chess.js";
 import {
+  chessTacticsSolutionSchema,
   competitorPriceReportSchema,
   deriveEvidenceHash,
+  type ChessTacticsSolution,
   type CompetitorPriceProduct,
   type CompetitorPriceReport,
   type ProviderSubmission,
@@ -27,8 +30,158 @@ function isValidHttpUrl(value: unknown): boolean {
   }
 }
 
-export async function verifySubmission(input: VerifySubmissionInput): Promise<VerificationResult> {
-  const { task, submission, llmConfig } = input;
+function buildChessChecks(task: TaskRecord, submission: ProviderSubmission): VerificationCheck[] {
+  const checks: VerificationCheck[] = [];
+  const chessCriteria = task.chessCriteria;
+
+  // 1. Schema check
+  const schemaResult = chessTacticsSolutionSchema.safeParse(submission.artifact);
+  checks.push({
+    id: "valid_chess_schema",
+    label: "Valid structured chess solution JSON",
+    passed: schemaResult.success,
+    deterministic: true,
+    reason: schemaResult.success
+      ? "Deliverable matches the ChessTacticsSolution schema (startFen, movesSan, resultingFen, pgn, explanation)."
+      : `Schema validation failed: ${schemaResult.error.issues
+          .map((i) => `${i.path.join(".") || "root"}: ${i.message}`)
+          .join("; ")}`
+  });
+
+  const solution: Partial<ChessTacticsSolution> =
+    typeof submission.artifact === "object" && submission.artifact !== null
+      ? (submission.artifact as Partial<ChessTacticsSolution>)
+      : {};
+
+  const targetFen = chessCriteria?.fen ?? solution.startFen ?? "";
+
+  // 2. Start FEN validity and match
+  let game: Chess | null = null;
+  let fenValid = false;
+  let fenReason = "";
+  try {
+    if (!targetFen) {
+      fenReason = "Task is missing a valid starting FEN position.";
+    } else if (chessCriteria && solution.startFen !== chessCriteria.fen) {
+      fenReason = "Submitted startFen does not match the commissioned task FEN.";
+    } else {
+      game = new Chess(targetFen);
+      fenValid = true;
+      fenReason = "Starting FEN is valid and matches the commissioned board position.";
+    }
+  } catch (err) {
+    fenReason = `Invalid starting FEN: ${err instanceof Error ? err.message : "parse error"}`;
+  }
+
+  checks.push({
+    id: "valid_start_fen",
+    label: "Valid starting FEN matching task specification",
+    passed: fenValid,
+    deterministic: true,
+    reason: fenReason
+  });
+
+  // 3. Deterministic move legality replay via chess.js
+  const moves = Array.isArray(solution.movesSan) ? solution.movesSan : [];
+  let allMovesLegal = false;
+  let moveReason = "";
+  if (!game || moves.length === 0) {
+    moveReason = !game
+      ? "Skipped move replay because starting FEN failed validation."
+      : "No SAN moves were provided.";
+  } else {
+    let illegalDetail: string | null = null;
+    for (let ply = 0; ply < moves.length; ply++) {
+      const san = moves[ply];
+      try {
+        const applied = game.move(san);
+        if (!applied) {
+          illegalDetail = `Illegal move "${san}" at ply ${ply + 1}.`;
+          break;
+        }
+      } catch {
+        illegalDetail = `Illegal move "${san}" at ply ${ply + 1} (rejected by FIDE chess rules engine).`;
+        break;
+      }
+    }
+
+    if (illegalDetail) {
+      moveReason = illegalDetail;
+    } else {
+      allMovesLegal = true;
+      moveReason = `All ${moves.length} move(s) (${moves.join(" ")}) verified 100% legal by chess.js.`;
+    }
+  }
+
+  checks.push({
+    id: "all_moves_legal",
+    label: "All proposed moves verified legal by chess rules engine",
+    passed: allMovesLegal,
+    deterministic: true,
+    reason: moveReason
+  });
+
+  // 4. Resulting FEN integrity check
+  const resultingFenMatches = Boolean(allMovesLegal && game && solution.resultingFen === game.fen());
+  checks.push({
+    id: "resulting_fen_matches",
+    label: "Resulting board FEN matches deterministic replay",
+    passed: resultingFenMatches,
+    deterministic: true,
+    reason: resultingFenMatches
+      ? "Reported resultingFen matches exact post-replay board state."
+      : allMovesLegal && game
+        ? `Resulting FEN mismatch (expected ${game.fen()}).`
+        : "Cannot verify resulting board state because move sequence failed legal replay."
+  });
+
+  // 5. Tactical goal & ply budget check
+  const goal = chessCriteria?.goal ?? "checkmate";
+  const maxPlies = chessCriteria?.maxPlies ?? 3;
+  const withinPlyBudget = moves.length > 0 && moves.length <= maxPlies;
+  const goalMet =
+    allMovesLegal &&
+    game !== null &&
+    withinPlyBudget &&
+    (goal === "checkmate" ? game.isCheckmate() : true);
+
+  checks.push({
+    id: "tactical_goal_achieved",
+    label:
+      goal === "checkmate"
+        ? `Ends in verified checkmate within ${maxPlies} ply(s)`
+        : `Valid tactical line within ${maxPlies} ply(s)`,
+    passed: goalMet,
+    deterministic: true,
+    reason: !allMovesLegal || !game
+      ? "Tactical goal not achieved because move replay failed."
+      : !withinPlyBudget
+        ? `Line uses ${moves.length} plies, exceeding max allowed ${maxPlies} plies.`
+        : goal === "checkmate" && !game.isCheckmate()
+          ? `Final position is NOT checkmate (inCheck=${game.inCheck()}, isGameOver=${game.isGameOver()}).`
+          : goal === "checkmate"
+            ? `Deterministic engine confirmed CHECKMATE in ${moves.length} ply(s) (${moves.join(" ")}).`
+            : `Verified legal tactical line of ${moves.length} ply(s).`
+  });
+
+  // 6. Explanation check
+  if (chessCriteria?.requireExplanation ?? true) {
+    const ok = typeof solution.explanation === "string" && solution.explanation.trim().length >= 20;
+    checks.push({
+      id: "explanation_present",
+      label: "Substantive tactical explanation included",
+      passed: ok,
+      deterministic: true,
+      reason: ok
+        ? `Explanation present (${solution.explanation!.trim().length} characters).`
+        : "Missing or too-short tactical explanation (minimum 20 characters)."
+    });
+  }
+
+  return checks;
+}
+
+function buildPriceReportChecks(task: TaskRecord, submission: ProviderSubmission): VerificationCheck[] {
   const checks: VerificationCheck[] = [];
 
   // 1. Schema & JSON structure validation
@@ -153,6 +306,16 @@ export async function verifySubmission(input: VerifySubmissionInput): Promise<Ve
       : `Sanity check failed (duplicates: ${duplicates}, invalid prices: ${invalidPrices}).`
   });
 
+  return checks;
+}
+
+export async function verifySubmission(input: VerifySubmissionInput): Promise<VerificationResult> {
+  const { task, submission, llmConfig } = input;
+  const checks =
+    task.taskType === "chess_tactics"
+      ? buildChessChecks(task, submission)
+      : buildPriceReportChecks(task, submission);
+
   const deterministicPassed = checks.every((c) => c.passed);
 
   // Optional LLM-assisted review (probabilistic second-layer check)
@@ -160,7 +323,7 @@ export async function verifySubmission(input: VerifySubmissionInput): Promise<Ve
     used: false,
     verdict: "skipped",
     reasoning: deterministicPassed
-      ? "LLM_API_KEY not configured; accepted on deterministic schema and evidence checks."
+      ? "LLM_API_KEY not configured; accepted strictly on deterministic verification checks."
       : "Skipped LLM review because deterministic verification checks already failed."
   };
 
@@ -177,8 +340,9 @@ export async function verifySubmission(input: VerifySubmissionInput): Promise<Ve
         {
           role: "user",
           content: JSON.stringify({
+            taskType: task.taskType,
             taskPrompt: task.prompt,
-            criteria: task.criteria,
+            criteria: task.taskType === "chess_tactics" ? task.chessCriteria : task.criteria,
             deliverable: submission.artifact
           })
         }
@@ -223,6 +387,7 @@ export async function verifySubmission(input: VerifySubmissionInput): Promise<Ve
   const verifiedAt = new Date().toISOString();
   const evidenceHash = deriveEvidenceHash({
     taskId: task.id,
+    taskType: task.taskType,
     submissionId: submission.id,
     artifactHash: submission.artifactHash,
     passed,

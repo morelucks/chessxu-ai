@@ -1,5 +1,11 @@
 import type { ChainMetadata } from "./chains";
-import type { Hex, TaskDetailResponse, TaskRecord } from "./types";
+import type {
+  ChessTacticsCriteria,
+  Hex,
+  TaskDetailResponse,
+  TaskRecord,
+  TaskType
+} from "./types";
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:4000").replace(/\/+$/, "");
 
@@ -56,17 +62,19 @@ export const api = {
   listTasks: () => requestJson<{ tasks: TaskRecord[] }>("/api/tasks"),
   getTask: (id: string) => requestJson<TaskDetailResponse>(`/api/tasks/${id}`),
   createTask: (payload: {
+    taskType: TaskType;
     title: string;
     prompt: string;
     maxBudget: string;
     payerAddress: Hex;
     chainId: number;
-    criteria: {
+    criteria?: {
       minProducts: number;
       requireSources: boolean;
       requireJsonSummary: boolean;
       requiredFields: string[];
     };
+    chessCriteria?: ChessTacticsCriteria;
   }) =>
     requestJson<TaskDetailResponse>("/api/tasks?autoRun=true", {
       method: "POST",

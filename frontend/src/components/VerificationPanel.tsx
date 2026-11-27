@@ -1,17 +1,32 @@
 import { useState } from "react";
-import { CheckCircle2, ChevronDown, ChevronUp, ExternalLink, ShieldCheck, XCircle } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  ShieldCheck,
+  XCircle
+} from "lucide-react";
 import type {
+  ChessTacticsSolution,
   CompetitorPriceReport,
   ProviderSubmission,
+  TaskType,
   VerificationResult
 } from "../lib/types";
+import { ChessBoard } from "./ChessBoard";
 
 interface VerificationPanelProps {
+  taskType: TaskType;
   submissions: ProviderSubmission[];
   verifications: VerificationResult[];
 }
 
-export function VerificationPanel({ submissions, verifications }: VerificationPanelProps) {
+export function VerificationPanel({
+  taskType,
+  submissions,
+  verifications
+}: VerificationPanelProps) {
   const [expandedSubmission, setExpandedSubmission] = useState<string | null>(null);
 
   if (verifications.length === 0) return null;
@@ -22,10 +37,14 @@ export function VerificationPanel({ submissions, verifications }: VerificationPa
         <ShieldCheck className="h-4 w-4 text-sky-400" />
         <div>
           <h3 className="text-sm font-semibold text-white">
-            Explainable Verification Engine
+            {taskType === "chess_tactics"
+              ? "Deterministic Chess Rules Verification Engine"
+              : "Explainable Verification Engine"}
           </h3>
           <p className="text-xs text-slate-400">
-            Deterministic schema, citation, and field checks run before any payment mandate can be prepared.
+            {taskType === "chess_tactics"
+              ? "Every proposed move is replayed through chess.js FIDE legality & checkmate validation before payment authorization."
+              : "Deterministic schema, citation, and field checks run before any payment mandate can be prepared."}
           </p>
         </div>
       </div>
@@ -33,8 +52,14 @@ export function VerificationPanel({ submissions, verifications }: VerificationPa
       <div className="space-y-4">
         {verifications.map((ver) => {
           const submission = submissions.find((s) => s.id === ver.submissionId);
-          const report = submission?.artifact as CompetitorPriceReport | undefined;
-          const isExpanded = expandedSubmission === ver.submissionId;
+          const isChess = taskType === "chess_tactics";
+          const report = !isChess
+            ? (submission?.artifact as CompetitorPriceReport | undefined)
+            : undefined;
+          const chessSol = isChess
+            ? (submission?.artifact as ChessTacticsSolution | undefined)
+            : undefined;
+          const isExpanded = isChess || expandedSubmission === ver.submissionId;
 
           return (
             <div
@@ -66,16 +91,20 @@ export function VerificationPanel({ submissions, verifications }: VerificationPa
                   </span>
                 </div>
 
-                {submission && (
+                {!isChess && submission && (
                   <button
                     type="button"
                     onClick={() =>
-                      setExpandedSubmission(isExpanded ? null : submission.id)
+                      setExpandedSubmission(
+                        expandedSubmission === submission.id ? null : submission.id
+                      )
                     }
                     className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-800"
                   >
-                    {isExpanded ? "Hide Deliverable" : "Inspect Deliverable"}
-                    {isExpanded ? (
+                    {expandedSubmission === submission.id
+                      ? "Hide Deliverable"
+                      : "Inspect Deliverable"}
+                    {expandedSubmission === submission.id ? (
                       <ChevronUp className="h-3.5 w-3.5" />
                     ) : (
                       <ChevronDown className="h-3.5 w-3.5" />
@@ -85,6 +114,41 @@ export function VerificationPanel({ submissions, verifications }: VerificationPa
               </div>
 
               <p className="text-xs text-slate-300">{ver.summary}</p>
+
+              {/* Interactive Chess Board Replay for Chess Tactics Deliverables */}
+              {isChess && chessSol && (
+                <div className="grid gap-4 rounded-xl border border-slate-800 bg-slate-950/80 p-4 md:grid-cols-12 items-center">
+                  <div className="md:col-span-5 flex justify-center">
+                    <ChessBoard
+                      startFen={chessSol.startFen}
+                      movesSan={chessSol.movesSan}
+                      startAtEnd={ver.passed}
+                      compact
+                    />
+                  </div>
+                  <div className="md:col-span-7 space-y-2.5 text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-sky-300">
+                        Eval: {chessSol.evaluation}
+                      </span>
+                      <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-200">
+                        Line: {chessSol.movesSan.join(" ")}
+                      </span>
+                    </div>
+                    <p className="text-slate-300">{chessSol.explanation}</p>
+                    <div className="space-y-1 rounded-lg border border-slate-800 bg-slate-900/70 p-2.5 font-mono text-[11px] text-slate-400">
+                      <div className="truncate">
+                        <span className="text-slate-500">PGN: </span>
+                        <span className="text-slate-200">{chessSol.pgn || "N/A"}</span>
+                      </div>
+                      <div className="truncate">
+                        <span className="text-slate-500">Final FEN: </span>
+                        <span className="text-slate-200">{chessSol.resultingFen}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <div className="grid gap-2 md:grid-cols-2">
                 {ver.checks.map((check) => (
@@ -120,7 +184,7 @@ export function VerificationPanel({ submissions, verifications }: VerificationPa
                 </div>
               </div>
 
-              {isExpanded && report && Array.isArray(report.products) && (
+              {!isChess && isExpanded && report && Array.isArray(report.products) && (
                 <div className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-950">
                   <div className="border-b border-slate-800 px-3 py-2 text-xs text-slate-300">
                     <span className="font-semibold text-white">Summary: </span>

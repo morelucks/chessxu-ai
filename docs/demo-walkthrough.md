@@ -10,18 +10,17 @@ npm run dev
 
 Open `http://localhost:5173`:
 
-1. Click **Demo Preset (1.00)** and **Launch Agent Negotiation**.
-2. Inspect **Provider Quotes & Budget Negotiation**:
-   - `AlphaFast Scraper` bids `0.40 USDC` (cheapest, selected first) and is **Rejected — Failed Verification**.
-   - `BetaVerify Research` bids `0.60 USDC` (within `1.00 USDC` cap) and is **Verified & Recommended**.
-3. Inspect **Explainable Verification Engine**:
-   - Expand `AlphaFast Scraper` to see missing `sourceUrl` citations flagged deterministically.
-   - Expand `BetaVerify Research` to inspect all 5+ products, source URLs, Keccak-256 artifact hash, and evidence hash.
-4. Authorize payment in **HSP EIP-712 Payment Mandate Authorization**:
-   - Connect an EVM wallet via `wagmi`, or use the clearly badged **Demo Signer** (Anvil #0) to generate a real EIP-712 signature locally.
-   - Click **Sign EIP-712 Mandate & Pay 0.60 USDC**.
-5. Inspect **Verified HSP Settlement & On-Chain Receipt** and **End-to-End Audit Trail**.
-6. Optional: click **Budget Guard (0.35)** to demonstrate upfront budget enforcement blocking all quotes above cap and refusing mandate preparation.
+1. **Chess Tactics Proof (Default Flagship Demo):**
+   - Pick a preset puzzle (**Opera Mate #2**, **Back-Rank #2**, **Scholar's #1**) or paste any custom FEN and click **Launch Chess Agent Bounty**.
+   - Watch **BlitzLLM Chess Guesser** (`0.40 USDC`) get deterministically **Rejected** by `chess.js` for hallucinating an illegal checkmate move (`Qh7#`).
+   - Watch **GrandmasterVerify Engine** (`0.60 USDC`) pass 100/100 deterministic FIDE legality and checkmate verification, then step through or **Replay** the winning checkmate (`1. Qb8+ Nxb8 2. Rd8#`) on the interactive chessboard.
+   - Authorize payment in **HSP EIP-712 Payment Mandate Authorization** (via connected wallet or Demo Signer) and click **Sign EIP-712 Mandate & Pay 0.60 USDC**.
+2. **Competitor Price Report (Commercial Research Demo):**
+   - Switch the mode toggle to **Competitor Price Report**, click **Demo Preset (1.00)**, and **Launch Agent Negotiation**.
+   - Watch `AlphaFast Scraper` (`0.40 USDC`) get rejected for missing HTTPS citations while `BetaVerify Research` (`0.60 USDC`) passes and earns an HSP payment mandate.
+3. **Budget Guardrail Test:**
+   - Click **Budget Guard (0.35)** in either mode to prove offers above cap are rejected upfront and no payment mandate can be prepared.
+4. Inspect **Verified HSP Settlement & On-Chain Receipt** and **End-to-End Audit Trail**.
 
 ## 2. Local On-Chain Attestation Demo with Anvil
 

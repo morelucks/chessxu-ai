@@ -28,6 +28,7 @@ function buildFixtures() {
   const task: TaskRecord = {
     id: "task_hsp_001",
     taskIdBytes32: deriveTaskIdBytes32("task_hsp_001"),
+    taskType: "price_report",
     title: "Competitor Price Report",
     prompt: "Generate a competitor price report with 5+ products and source URLs.",
     maxBudget: "1.00",
