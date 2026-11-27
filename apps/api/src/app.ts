@@ -1,0 +1,166 @@
+import express, { type NextFunction, type Request, type Response } from "express";
+import cors from "cors";
+import { ZodError } from "zod";
+import {
+  createTaskInputSchema,
+  getChainConfig,
+  submitSignedMandateSchema
+} from "@proofpay/shared";
+import { BuyerAgent } from "@proofpay/agents";
+import { HspCoordinatorClient } from "@proofpay/hsp";
+import { loadConfig, type AppConfig } from "./config.js";
+import { openDatabase, type SqliteDatabase } from "./db.js";
+import { ProofPayRepository } from "./repository.js";
+import { TaskReceiptAttester } from "./receiptAttester.js";
+import { TaskOrchestrator } from "./orchestrator.js";
+
+export interface ApiContext {
+  app: express.Express;
+  config: AppConfig;
+  db: SqliteDatabase;
+  orchestrator: TaskOrchestrator;
+}
+
+export function createApp(overrides: Partial<AppConfig> = {}): ApiContext {
+  const config: AppConfig = { ...loadConfig(), ...overrides };
+  const db = openDatabase(config.sqlitePath);
+  const repo = new ProofPayRepository(db);
+  const buyer = new BuyerAgent();
+  const hsp = new HspCoordinatorClient({
+    mode: config.hspMode,
+    coordinatorUrl: config.hspCoordinatorUrl,
+    apiKey: config.hspApiKey,
+    rpcUrl: config.hskRpcUrl,
+    chainId: config.hskChainId
+  });
+  const attester = new TaskReceiptAttester({
+    rpcUrl: config.hskRpcUrl,
+    chainId: config.hskChainId,
+    registryAddress: config.taskReceiptRegistryAddress,
+    attesterPrivateKey: config.attesterPrivateKey
+  });
+  const orchestrator = new TaskOrchestrator(repo, buyer, hsp, attester, config);
+
+  const app = express();
+  app.use(
+    cors({
+      origin: config.corsOrigin === "*" ? true : config.corsOrigin.split(",").map((s) => s.trim())
+    })
+  );
+  app.use(express.json({ limit: "1mb" }));
+
+  app.get("/api/health", (_req, res) => {
+    const chain = getChainConfig(config.hskChainId);
+    res.json({
+      status: "ok",
+      service: "proofpay-api",
+      hspMode: config.hspMode,
+      chain,
+      supportedAsset: {
+        symbol: config.hspSupportedAsset,
+        address: config.hspAssetAddress,
+        decimals: config.hspAssetDecimals
+      },
+      registryConfigured: attester.isConfigured,
+      registryAddress: config.taskReceiptRegistryAddress ?? null,
+      llmEnabled: Boolean(config.llmConfig.apiKey)
+    });
+  });
+
+  app.get("/api/tasks", (_req, res) => {
+    res.json({ tasks: orchestrator.listTasks() });
+  });
+
+  app.post("/api/tasks", async (req, res, next) => {
+    try {
+      const payload = createTaskInputSchema.parse({
+        assetSymbol: config.hspSupportedAsset,
+        assetAddress: config.hspAssetAddress,
+        assetDecimals: config.hspAssetDecimals,
+        chainId: config.hskChainId,
+        ...req.body
+      });
+      const detail = orchestrator.createTask(payload);
+      if (req.query.autoRun === "true") {
+        const progressed = await orchestrator.runNegotiationAndVerification(detail.task.id);
+        res.status(201).json(progressed);
+        return;
+      }
+      res.status(201).json(detail);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get("/api/tasks/:id", (req, res) => {
+    const detail = orchestrator.getTaskDetail(req.params.id);
+    if (!detail) {
+      res.status(404).json({ error: `Task '${req.params.id}' not found.` });
+      return;
+    }
+    res.json(detail);
+  });
+
+  app.post("/api/tasks/:id/run", async (req, res, next) => {
+    try {
+      const detail = await orchestrator.runNegotiationAndVerification(req.params.id);
+      res.json(detail);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post("/api/tasks/:id/settle", async (req, res, next) => {
+    try {
+      const input = submitSignedMandateSchema.parse(req.body);
+      const detail = await orchestrator.submitSignedMandateAndSettle(req.params.id, input);
+      res.json(detail);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post("/api/tasks/:id/attest", async (req, res, next) => {
+    try {
+      const detail = await orchestrator.attestTaskReceipt(req.params.id);
+      res.json(detail);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get("/api/tasks/:id/onchain-receipt", async (req, res, next) => {
+    try {
+      const result = await orchestrator.verifyOnChainReceipt(req.params.id);
+      res.json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (error instanceof ZodError) {
+      res.status(400).json({
+        error: "Validation failed",
+        issues: error.issues.map((i) => ({ path: i.path.join("."), message: i.message }))
+      });
+      return;
+    }
+
+    const message = error instanceof Error ? error.message : "Internal server error";
+    const status = message.includes("not found")
+      ? 404
+      : message.includes("failed") ||
+          message.includes("blocked") ||
+          message.includes("mismatch") ||
+          message.includes("not configured") ||
+          message.includes("must have") ||
+          message.includes("No prepared")
+        ? 400
+        : 500;
+
+    res.status(status).json({ error: message });
+  });
+
+  return { app, config, db, orchestrator };
+}
