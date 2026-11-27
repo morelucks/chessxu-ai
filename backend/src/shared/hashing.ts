@@ -29,20 +29,20 @@ export function computeSha256Hash(value: unknown): Hex {
 }
 
 export function deriveTaskIdBytes32(taskId: string): Hex {
-  return keccak256(stringToBytes(`proofpay:task:${taskId}`));
+  return keccak256(stringToBytes(`chessxu:task:${taskId}`));
 }
 
 export function deriveArtifactHash(artifact: unknown): Hex {
-  return computeKeccak256Hash({ kind: "proofpay:artifact:v1", artifact });
+  return computeKeccak256Hash({ kind: "chessxu:artifact:v1", artifact });
 }
 
 export function deriveEvidenceHash(evidence: unknown): Hex {
-  return computeKeccak256Hash({ kind: "proofpay:evidence:v1", evidence });
+  return computeKeccak256Hash({ kind: "chessxu:evidence:v1", evidence });
 }
 
 export function deriveIdempotencyKey(taskId: string, submissionId: string, recipient: Hex): Hex {
   return keccak256(
-    stringToBytes(`proofpay:mandate:${taskId}:${submissionId}:${recipient.toLowerCase()}`)
+    stringToBytes(`chessxu:mandate:${taskId}:${submissionId}:${recipient.toLowerCase()}`)
   );
 }
 

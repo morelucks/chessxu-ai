@@ -2,7 +2,7 @@
 pragma solidity ^0.8.24;
 
 /// @title TaskReceiptRegistry
-/// @notice Auditable on-chain attestation registry for ProofPay AI tasks settled via HSP on HSK Chain.
+/// @notice Auditable on-chain attestation registry for ChessXU AI tasks settled via HSP on HSK Chain.
 /// @dev This contract is strictly an attestation and audit registry, NOT an escrow contract.
 ///      The authorized backend attester must independently verify HSP settlement and delivery checks
 ///      off-chain before recording a receipt on-chain.

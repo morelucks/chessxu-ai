@@ -10,7 +10,7 @@ import { BuyerAgent, CURATED_CHESS_PUZZLES } from "../agents/index.js";
 import { HspCoordinatorClient } from "../hsp/index.js";
 import { loadConfig, type AppConfig } from "./config.js";
 import { openDatabase, type SqliteDatabase } from "./db.js";
-import { ProofPayRepository } from "./repository.js";
+import { ChessXuRepository } from "./repository.js";
 import { TaskReceiptAttester } from "./receiptAttester.js";
 import { TaskOrchestrator } from "./orchestrator.js";
 
@@ -24,7 +24,7 @@ export interface ApiContext {
 export function createApp(overrides: Partial<AppConfig> = {}): ApiContext {
   const config: AppConfig = { ...loadConfig(), ...overrides };
   const db = openDatabase(config.sqlitePath);
-  const repo = new ProofPayRepository(db);
+  const repo = new ChessXuRepository(db);
   const buyer = new BuyerAgent();
   const hsp = new HspCoordinatorClient({
     mode: config.hspMode,
@@ -53,7 +53,7 @@ export function createApp(overrides: Partial<AppConfig> = {}): ApiContext {
     const chain = getChainConfig(config.hskChainId);
     res.json({
       status: "ok",
-      service: "proofpay-api",
+      service: "chessxu-api",
       hspMode: config.hspMode,
       chain,
       supportedAsset: {

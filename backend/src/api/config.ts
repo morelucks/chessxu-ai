@@ -38,7 +38,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   return {
     port: Number(env.PORT || 4000),
     corsOrigin: env.CORS_ORIGIN || "http://localhost:5173",
-    sqlitePath: env.SQLITE_PATH || path.resolve(process.cwd(), "data/proofpay.sqlite"),
+    sqlitePath: env.SQLITE_PATH || path.resolve(process.cwd(), "data/chessxu.sqlite"),
     hskRpcUrl: env.HSK_RPC_URL || "https://testnet.hsk.xyz",
     hskChainId: Number(env.HSK_CHAIN_ID || 133),
     hspMode,

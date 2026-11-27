@@ -9,12 +9,12 @@ import {
 import { BuyerAgent, CURATED_CHESS_PUZZLES } from "../agents/index.js";
 import { HspCoordinatorClient, prepareUnsignedMandate } from "../hsp/index.js";
 import type { AppConfig } from "./config.js";
-import type { ProofPayRepository } from "./repository.js";
+import type { ChessXuRepository } from "./repository.js";
 import type { TaskReceiptAttester } from "./receiptAttester.js";
 
 export class TaskOrchestrator {
   constructor(
-    private readonly repo: ProofPayRepository,
+    private readonly repo: ChessXuRepository,
     private readonly buyer: BuyerAgent,
     private readonly hsp: HspCoordinatorClient,
     private readonly attester: TaskReceiptAttester,

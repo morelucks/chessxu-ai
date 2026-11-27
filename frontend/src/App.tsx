@@ -147,9 +147,9 @@ export function App() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold tracking-tight text-white">ProofPay AI</h1>
+                <h1 className="text-lg font-bold tracking-tight text-white">ChessXU AI</h1>
                 <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] uppercase text-emerald-300">
-                  ChessXU × HSK Chain × HSP
+                  HSK Chain × HSP
                 </span>
               </div>
               <p className="text-xs text-slate-400">

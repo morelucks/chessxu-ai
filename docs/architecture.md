@@ -1,6 +1,6 @@
-# ProofPay AI Architecture
+# ChessXU AI Architecture
 
-ProofPay AI separates **task discovery & verification** from **payment authorization & on-chain settlement** so autonomous AI agents cannot disburse funds for unverified or over-budget deliverables.
+ChessXU AI separates **task discovery & verification** from **payment authorization & on-chain settlement** so autonomous AI agents cannot disburse funds for unverified or over-budget deliverables.
 
 ## Top-Level Project Structure
 

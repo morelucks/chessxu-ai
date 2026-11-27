@@ -41,7 +41,7 @@ interface TaskRow {
   updated_at: string;
 }
 
-export class ProofPayRepository {
+export class ChessXuRepository {
   constructor(private readonly db: SqliteDatabase) {}
 
   private mapTask(row: TaskRow): TaskRecord {

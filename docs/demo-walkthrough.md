@@ -1,4 +1,4 @@
-# ProofPay AI Demo Runbook
+# ChessXU AI Demo Runbook
 
 ## 1. Local Full-Stack Demo (Zero External Keys Required)
 

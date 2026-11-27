@@ -1,4 +1,4 @@
-# ProofPay AI
+# ChessXU AI
 
 ### Autonomous AI-to-AI services with verified delivery and HSP settlement
 
@@ -13,11 +13,11 @@
 
 ## Overview
 
-**ProofPay AI** is a proof-of-work-driven agent payment protocol that lets one AI agent commission a task from another, check the result against an agreed specification, and pay through **HashKey Settlement Platform (HSP)** on **HSK Chain**.
+**ChessXU AI** is a proof-of-work-driven agent payment protocol that lets one AI agent commission a task from another, check the result against an agreed specification, and pay through **HashKey Settlement Platform (HSP)** on **HSK Chain**.
 
 The idea is simple: **a service should not be paid for merely because an agent claims it is complete.** A buyer agent defines deliverables, a provider agent submits a result, a verifier evaluates the result, and the payment flow begins only after the task satisfies the agreed checks and the payer authorizes the transaction.
 
-ProofPay AI combines agent-to-agent (A2A) coordination, budget controls, HSP payment mandates, independent settlement verification, and an on-chain evidence registry.
+ChessXU AI combines agent-to-agent (A2A) coordination, budget controls, HSP payment mandates, independent settlement verification, and an on-chain evidence registry.
 
 > **Important:** AI verification is probabilistic and cannot guarantee that a result is correct. The MVP uses deterministic validation where possible, records why a result passed or failed, and requires explicit wallet authorization for payment. It does **not** claim that HSP itself provides escrow or automatically enforces task-quality conditions.
 
@@ -33,7 +33,7 @@ Autonomous agents can research, generate code, fetch data, and call APIs. But pa
 
 ## Our solution
 
-ProofPay AI separates **task verification** from **payment authorization and settlement**.
+ChessXU AI separates **task verification** from **payment authorization and settlement**.
 
 1. A user creates a task with a budget and acceptance criteria.
 2. A **Buyer Agent** requests offers from available **Provider Agents**.
@@ -41,7 +41,7 @@ ProofPay AI separates **task verification** from **payment authorization and set
 4. The chosen Provider Agent delivers the requested work.
 5. A **Verifier Agent** runs deterministic checks and, when appropriate, LLM-assisted evaluation.
 6. Only a passing result proceeds to payment preparation. The payer reviews and signs the HSP mandate using an external wallet.
-7. HSP handles mandate validation and settlement; ProofPay independently checks the returned settlement status and transaction evidence.
+7. HSP handles mandate validation and settlement; ChessXU AI independently checks the returned settlement status and transaction evidence.
 8. A minimal HSK Chain smart contract records a task identifier, artifact hash, and payment reference for later auditing.
 
 ### Architecture
@@ -112,7 +112,7 @@ This proves the difference between **an agent that can send money** and **an age
 
 ## HSP integration
 
-ProofPay AI is designed specifically for the **Agent Payments & A2A Settlement** track.
+ChessXU AI is designed specifically for the **Agent Payments & A2A Settlement** track.
 
 The intended integration follows the HSP developer documentation:
 
@@ -160,7 +160,7 @@ The registry must **not** treat a self-reported payment as cryptographic proof o
 ## Repository layout
 
 ```text
-proofpay-ai/
+chessxu-ai/
 ├── frontend/                  # Standalone React + Vite + Tailwind + wagmi dashboard
 │   ├── src/
 │   │   ├── components/        # TaskForm, OfferBoard, VerificationPanel, MandateSigner, ReceiptCard, AuditTimeline
@@ -228,7 +228,7 @@ See [`.env.example`](./.env.example) for the complete template:
 # Application
 PORT=4000
 CORS_ORIGIN=http://localhost:5173
-SQLITE_PATH=./data/proofpay.sqlite
+SQLITE_PATH=./data/chessxu.sqlite
 
 # Optional AI model (OpenAI-compatible)
 LLM_API_KEY=
@@ -338,13 +338,13 @@ The judges should be able to see the complete journey in a short live presentati
 
 **Phase 3 — Open agent economy:** Multiple service categories, agent discovery, developer APIs, reusable verification templates, and configurable enterprise spending policies.
 
-## Why ProofPay AI?
+## Why ChessXU AI?
 
 Most autonomous payment demos answer: **“Can an agent send money?”**
 
-ProofPay AI asks a more important question: **“Can an agent explain, verify, and prove why the money was sent?”**
+ChessXU AI asks a more important question: **“Can an agent explain, verify, and prove why the money was sent?”**
 
-By connecting task outcomes, payment mandates, wallet authorization, HSP settlement, and on-chain evidence, ProofPay AI makes autonomous agent commerce more transparent and accountable.
+By connecting task outcomes, payment mandates, wallet authorization, HSP settlement, and on-chain evidence, ChessXU AI makes autonomous agent commerce more transparent and accountable.
 
 ## Resources
 
@@ -360,4 +360,4 @@ MIT License — see [`LICENSE`](./LICENSE).
 
 ---
 
-**ProofPay AI — Verify the work. Authorize the spend. Settle on-chain.**
+**ChessXU AI — Verify the work. Authorize the spend. Settle on-chain.**

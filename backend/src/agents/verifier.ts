@@ -335,7 +335,7 @@ export async function verifySubmission(input: VerifySubmissionInput): Promise<Ve
         {
           role: "system",
           content:
-            'You are ProofPay Verifier. Review whether the JSON deliverable coherently satisfies the task prompt. Reply strictly as JSON: {"verdict":"approve"|"flag","reasoning":"concise explanation"}.'
+            'You are ChessXU AI Verifier. Review whether the JSON deliverable coherently satisfies the task prompt. Reply strictly as JSON: {"verdict":"approve"|"flag","reasoning":"concise explanation"}.'
         },
         {
           role: "user",
