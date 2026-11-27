@@ -4,7 +4,6 @@
 
 ```bash
 npm install
-npm run build:libs
 cp .env.example .env
 npm run dev
 ```

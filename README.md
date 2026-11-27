@@ -150,14 +150,23 @@ The registry must **not** treat a self-reported payment as cryptographic proof o
 
 ```text
 proofpay-ai/
-├── apps/
-│   ├── web/                 # React + Vite + Tailwind + wagmi dashboard
-│   └── api/                 # Express API, SQLite audit store, orchestrator & receipt attester
-├── packages/
-│   ├── agents/              # Buyer, competing provider agents, and deterministic/LLM verifier
-│   ├── hsp/                 # EIP-712 mandate builder, signature verifier, and HSP adapter
-│   └── shared/              # Domain types, Zod schemas, hashing, HSK chain metadata & policy guard
-├── contracts/
+├── frontend/                  # Standalone React + Vite + Tailwind + wagmi dashboard
+│   ├── src/
+│   │   ├── components/        # TaskForm, OfferBoard, VerificationPanel, MandateSigner, ReceiptCard, AuditTimeline
+│   │   ├── lib/               # API client, wagmi config, HSK chain metadata, shared UI types
+│   │   ├── App.tsx
+│   │   └── main.tsx
+│   └── package.json
+├── backend/                   # Standalone Express API, orchestrator, agents, HSP adapter & SQLite store
+│   ├── src/
+│   │   ├── shared/            # Domain types, Zod schemas, Keccak/SHA-256 hashing & spending policy guard
+│   │   ├── agents/            # Buyer agent, competing provider agents & deterministic/LLM verifier
+│   │   ├── hsp/               # EIP-712 mandate builder, signature verifier & HSP Coordinator adapter
+│   │   ├── api/               # Express routes, SQLite repository, orchestrator & on-chain receipt attester
+│   │   └── index.ts
+│   ├── test/                  # Unit, HTTP E2E, and live Anvil on-chain attestation tests
+│   └── package.json
+├── contracts/                 # Foundry Solidity smart contracts & tests
 │   ├── src/
 │   │   └── TaskReceiptRegistry.sol
 │   ├── test/
@@ -187,13 +196,18 @@ proofpay-ai/
 
 ```bash
 npm install
-npm run build:libs
 cp .env.example .env
 npm run dev
 ```
 
-- API server: `http://localhost:4000` (`GET /api/health`)
-- Web dashboard: `http://localhost:5173`
+- Backend API: `http://localhost:4000` (`GET /api/health`)
+- Frontend dashboard: `http://localhost:5173`
+
+### Deploy frontend & backend independently
+
+Because `frontend/` and `backend/` are completely standalone packages:
+- **Frontend (Vercel / Netlify / Cloudflare Pages):** Set **Root Directory** to `frontend`, build command `npm run build`, output directory `dist`, and env `VITE_API_BASE_URL=https://<your-backend-url>`.
+- **Backend (Render / Railway / Fly.io):** Set **Root Directory** to `backend`, build command `npm run build`, start command `npm start`, and set `CORS_ORIGIN=https://<your-frontend-url>`.
 
 ### Environment variables
 

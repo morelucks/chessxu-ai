@@ -8,25 +8,22 @@
     "node": ">=20.0.0"
   },
   "workspaces": [
-    "packages/*",
-    "apps/*"
+    "frontend",
+    "backend"
   ],
   "scripts": {
-    "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev --workspace=@proofpay/api\" \"npm run dev --workspace=@proofpay/web\"",
-    "dev:api": "npm run dev --workspace=@proofpay/api",
-    "dev:web": "npm run dev --workspace=@proofpay/web",
-    "build:libs": "npm run build --workspace=@proofpay/shared && npm run build --workspace=@proofpay/agents && npm run build --workspace=@proofpay/hsp",
-    "build": "npm run build:libs && npm run build --workspace=@proofpay/api && npm run build --workspace=@proofpay/web",
-    "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspace=@proofpay/shared && npm run test --workspace=@proofpay/agents && npm run test --workspace=@proofpay/hsp && npm run test --workspace=@proofpay/api",
+    "dev": "concurrently -n backend,frontend -c cyan,magenta \"npm run dev --workspace=backend\" \"npm run dev --workspace=frontend\"",
+    "dev:backend": "npm run dev --workspace=backend",
+    "dev:frontend": "npm run dev --workspace=frontend",
+    "build": "npm run build --workspace=backend && npm run build --workspace=frontend",
+    "build:backend": "npm run build --workspace=backend",
+    "build:frontend": "npm run build --workspace=frontend",
+    "typecheck": "npm run typecheck --workspace=backend && npm run typecheck --workspace=frontend",
+    "test": "npm run test --workspace=backend",
     "test:contracts": "cd contracts && forge test -vvv",
     "test:all": "npm test && npm run test:contracts"
   },
   "devDependencies": {
-    "@types/node": "^22.10.0",
-    "concurrently": "^9.1.0",
-    "tsx": "^4.19.2",
-    "typescript": "^5.7.2",
-    "vitest": "^2.1.8"
+    "concurrently": "^9.1.0"
   }
 }

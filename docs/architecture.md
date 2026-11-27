@@ -2,16 +2,13 @@
 
 ProofPay AI separates **task discovery & verification** from **payment authorization & on-chain settlement** so autonomous AI agents cannot disburse funds for unverified or over-budget deliverables.
 
-## Monorepo Components
+## Top-Level Project Structure
 
-| Package / Directory | Responsibility |
+| Directory | Responsibility |
 | --- | --- |
-| `contracts/src/TaskReceiptRegistry.sol` | Immutable on-chain receipt attestation registry on HSK Chain (not an escrow). Enforces unique `taskId`, unique `mandateHash`, and role-based `onlyAttester` access control. |
-| `packages/shared` (`@proofpay/shared`) | Canonical deterministic JSON hashing (Keccak-256 & SHA-256), HSK Chain (177 / 133 / 31337) network configs, Zod schemas, and `evaluateSpendingPolicy` guardrails. |
-| `packages/agents` (`@proofpay/agents`) | `BuyerAgent` (budget filtering + cheapest-first selection + rejection fallback), two competing providers (`AlphaFast Scraper` and `BetaVerify Research`), and `verifySubmission` deterministic + optional LLM verification engine. |
-| `packages/hsp` (`@proofpay/hsp`) | Keyless EIP-712 `PaymentMandate` preparation, cryptographic signature verification (`viem`), idempotency key derivation, live HSP Coordinator HTTP client, and explicit local sandbox settlement mode. |
-| `apps/api` (`@proofpay/api`) | Express REST API, SQLite persistence (`better-sqlite3`), `TaskOrchestrator` state machine, and `TaskReceiptAttester` (`viem` contract client). |
-| `apps/web` (`@proofpay/web`) | React + Vite + Tailwind CSS + `wagmi`/`viem` dashboard implementing the full 7-step lifecycle and audit trail inspector. |
+| `frontend/` | Standalone React + Vite + Tailwind CSS + `wagmi`/`viem` dashboard implementing the 7-step lifecycle, wallet signing, receipt inspector, and audit timeline. Ready to deploy directly to Vercel, Netlify, or Cloudflare Pages (`Root Directory = frontend`). |
+| `backend/` | Standalone TypeScript Express API, SQLite audit store (`better-sqlite3`), task orchestrator, on-chain receipt attester (`viem`), plus internal domain modules: `src/shared/` (types, Zod schemas, hashing, spending policy), `src/agents/` (buyer, competing providers, deterministic + LLM verifier), and `src/hsp/` (EIP-712 mandates & HSP Coordinator adapter). Ready to deploy directly to Render or Railway (`Root Directory = backend`). |
+| `contracts/` | Foundry Solidity workspace containing `TaskReceiptRegistry.sol`, unit + fuzz tests, and the HSK Chain deployment script. |
 
 ## Security & Trust Boundaries
 
@@ -25,4 +22,3 @@ ProofPay AI separates **task discovery & verification** from **payment authoriza
 
 - **`HSP_MODE=live`**: Submits signed EIP-712 mandates to `HSP_COORDINATOR_URL/v1/mandates/settle` with `Authorization: Bearer $HSP_API_KEY` and `Idempotency-Key`, then independently checks returned transaction hashes via HSK Chain RPC (`viem`).
 - **`HSP_MODE=sandbox`**: Default for local testing without HSP Coordinator credentials. Still executes full EIP-712 cryptographic signature verification and spending policy enforcement, while transparently tagging settlements as `mode: "sandbox"`.
-
