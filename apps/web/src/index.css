@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-image:
+      radial-gradient(circle at 12% 0%, rgba(16, 185, 129, 0.10), transparent 36%),
+      radial-gradient(circle at 88% 8%, rgba(14, 165, 233, 0.10), transparent 34%);
+    background-attachment: fixed;
+  }
+}
+
+.card-surface {
+  @apply rounded-xl border border-slate-800/90 bg-slate-900/75 backdrop-blur-sm;
+}
+
