@@ -21,6 +21,17 @@ export interface ApiContext {
   orchestrator: TaskOrchestrator;
 }
 
+function parseCorsOrigin(raw: string): true | string[] {
+  const trimmed = raw.trim();
+  if (trimmed === "*") return true;
+  const origins = trimmed
+    .split(",")
+    .map((s) => s.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+  if (origins.length === 0 || origins.includes("*")) return true;
+  return origins;
+}
+
 export function createApp(overrides: Partial<AppConfig> = {}): ApiContext {
   const config: AppConfig = { ...loadConfig(), ...overrides };
   const db = openDatabase(config.sqlitePath);
@@ -42,12 +53,22 @@ export function createApp(overrides: Partial<AppConfig> = {}): ApiContext {
   const orchestrator = new TaskOrchestrator(repo, buyer, hsp, attester, config);
 
   const app = express();
+  app.set("trust proxy", 1);
+
   app.use(
     cors({
-      origin: config.corsOrigin === "*" ? true : config.corsOrigin.split(",").map((s) => s.trim())
+      origin: parseCorsOrigin(config.corsOrigin)
     })
   );
   app.use(express.json({ limit: "1mb" }));
+
+  app.get("/", (_req, res) => {
+    res.json({
+      status: "ok",
+      service: "chessxu-api",
+      health: "/api/health"
+    });
+  });
 
   app.get("/api/health", (_req, res) => {
     const chain = getChainConfig(config.hskChainId);

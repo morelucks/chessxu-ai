@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { useAccount, useConnect, useDisconnect } from "wagmi";
 import type { Hex, TaskDetailResponse, TaskRecord } from "./lib/types";
-import { api, type HealthResponse } from "./lib/api";
+import { API_BASE, api, type HealthResponse } from "./lib/api";
 import { TaskForm } from "./components/TaskForm";
 import { OfferBoard } from "./components/OfferBoard";
 import { VerificationPanel } from "./components/VerificationPanel";
@@ -72,11 +72,25 @@ export function App() {
       setTasks(t.tasks);
       setBannerError(null);
     } catch (err) {
-      setBannerError(
-        err instanceof Error
-          ? `API unreachable: ${err.message}. Start the backend with "npm run dev:backend".`
-          : "API unreachable"
-      );
+      const detail = err instanceof Error ? err.message : "Network error";
+      const isRemoteHost =
+        typeof window !== "undefined" &&
+        !["localhost", "127.0.0.1"].includes(window.location.hostname);
+      const isLocalApi = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(API_BASE);
+
+      if (isRemoteHost && isLocalApi) {
+        setBannerError(
+          `Backend API URL is not configured for production (still targeting ${API_BASE}). Set VITE_API_BASE_URL in Vercel and redeploy.`
+        );
+      } else if (isRemoteHost) {
+        setBannerError(
+          `ChessXU API (${API_BASE}) unreachable: ${detail}. Free-tier instances may take ~30s to wake up.`
+        );
+      } else {
+        setBannerError(
+          `API unreachable (${API_BASE}): ${detail}. Start the backend with "npm run dev:backend".`
+        );
+      }
     }
   }, []);
 
@@ -203,8 +217,16 @@ export function App() {
         </header>
 
         {bannerError && (
-          <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
-            {bannerError}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+            <span>{bannerError}</span>
+            <button
+              type="button"
+              onClick={() => void refreshSidebar()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/40 bg-rose-500/20 px-2.5 py-1 text-[11px] font-medium text-rose-100 hover:bg-rose-500/30"
+            >
+              <RefreshCw className="h-3 w-3" />
+              Retry
+            </button>
           </div>
         )}
 

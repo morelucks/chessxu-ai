@@ -217,8 +217,9 @@ npm run dev
 ### Deploy frontend & backend independently
 
 Because `frontend/` and `backend/` are completely standalone packages:
-- **Frontend (Vercel / Netlify / Cloudflare Pages):** Set **Root Directory** to `frontend`, build command `npm run build`, output directory `dist`, and env `VITE_API_BASE_URL=https://<your-backend-url>`.
-- **Backend (Render / Railway / Fly.io):** Set **Root Directory** to `backend`, build command `npm run build`, start command `npm start`, and set `CORS_ORIGIN=https://<your-frontend-url>`.
+- **Backend — 1-Click Render Blueprint:** Import `morelucks/chessxu-ai` via **Render → New + → Blueprint** (reads [`render.yaml`](./render.yaml), pre-configured for Node 22, `/api/health`, and `CORS_ORIGIN` for `chessxu.xyz`).
+- **Backend — Railway / Docker:** Set **Root Directory** to `backend` (uses [`backend/railway.json`](./backend/railway.json) or [`backend/Dockerfile`](./backend/Dockerfile)), set `CORS_ORIGIN=https://www.chessxu.xyz,https://chessxu.xyz`, and verify `GET /api/health`.
+- **Frontend — Vercel (`chessxu.xyz`):** Set **Root Directory** to `frontend` (uses [`frontend/vercel.json`](./frontend/vercel.json)), build command `npm run build`, output directory `dist`, and env `VITE_API_BASE_URL=https://<your-backend-url>`, then redeploy.
 
 ### Environment variables
 

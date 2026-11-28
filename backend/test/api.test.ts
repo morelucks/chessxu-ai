@@ -73,6 +73,10 @@ describe("backend/api E2E", () => {
   it("runs the full task -> negotiation -> rejection/approval -> EIP-712 sign -> HSP settlement flow", async () => {
     const { baseUrl } = await startTestServer();
 
+    const root = await fetch(`${baseUrl}/`).then((r) => r.json());
+    expect(root.status).toBe("ok");
+    expect(root.service).toBe("chessxu-api");
+
     const health = await fetch(`${baseUrl}/api/health`).then((r) => r.json());
     expect(health.status).toBe("ok");
     expect(health.hspMode).toBe("sandbox");
@@ -287,4 +291,22 @@ describe("backend/api E2E", () => {
     },
     20_000
   );
+
+  it("normalizes trailing slashes and multiple origins in CORS_ORIGIN", async () => {
+    const { baseUrl } = await startTestServer({
+      corsOrigin: "https://www.chessxu.xyz/, https://chessxu.xyz/ "
+    });
+
+    const allowedRes = await fetch(`${baseUrl}/api/health`, {
+      headers: { Origin: "https://www.chessxu.xyz" }
+    });
+    expect(allowedRes.status).toBe(200);
+    expect(allowedRes.headers.get("access-control-allow-origin")).toBe("https://www.chessxu.xyz");
+
+    const blockedRes = await fetch(`${baseUrl}/api/health`, {
+      headers: { Origin: "https://evil.example" }
+    });
+    expect(blockedRes.status).toBe(200);
+    expect(blockedRes.headers.get("access-control-allow-origin")).toBeNull();
+  });
 });
