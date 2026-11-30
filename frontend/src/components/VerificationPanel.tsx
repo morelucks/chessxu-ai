@@ -15,17 +15,22 @@ import type {
   VerificationResult
 } from "../lib/types";
 import { ChessBoard } from "./ChessBoard";
+import type { BoardTheme } from "./BoardThemeBar";
 
 interface VerificationPanelProps {
   taskType: TaskType;
   submissions: ProviderSubmission[];
   verifications: VerificationResult[];
+  boardTheme?: BoardTheme;
+  is3DView?: boolean;
 }
 
 export function VerificationPanel({
   taskType,
   submissions,
-  verifications
+  verifications,
+  boardTheme = "dark",
+  is3DView = false
 }: VerificationPanelProps) {
   const [expandedSubmission, setExpandedSubmission] = useState<string | null>(null);
 
@@ -123,6 +128,8 @@ export function VerificationPanel({
                       startFen={chessSol.startFen}
                       movesSan={chessSol.movesSan}
                       startAtEnd={ver.passed}
+                      theme={boardTheme}
+                      is3DView={is3DView}
                       compact
                     />
                   </div>

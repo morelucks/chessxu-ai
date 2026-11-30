@@ -183,7 +183,7 @@ export function ReceiptCard({
               type="button"
               disabled={attesting}
               onClick={handleAttest}
-              className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+              className="rounded-lg border border-emerald-400/30 bg-gradient-to-r from-emerald-500 to-teal-500 px-3.5 py-1.5 text-xs font-bold text-white shadow-md transition hover:from-emerald-400 hover:to-teal-400 disabled:opacity-50"
             >
               {attesting ? "Attesting On-Chain..." : "Attest Receipt On-Chain"}
             </button>
