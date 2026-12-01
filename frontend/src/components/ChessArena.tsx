@@ -1,17 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import {
   AlertOctagon,
+  ArrowDown,
   BarChart3,
   CheckCircle2,
   Crown,
+  KeyRound,
   LogOut,
-  Play,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
-  Swords,
   Zap
 } from "lucide-react";
 import type {
@@ -68,7 +68,6 @@ function stageIndex(status?: TaskRecord["status"]): number {
 }
 
 interface ChessArenaProps {
-  mode: "arena" | "puzzle";
   health: HealthResponse | null;
   bannerError: string | null;
   tasks: TaskRecord[];
@@ -107,7 +106,6 @@ interface ChessArenaProps {
 }
 
 export function ChessArena({
-  mode,
   health,
   bannerError,
   tasks,
@@ -139,15 +137,17 @@ export function ChessArena({
   const [maxBudget, setMaxBudget] = useState("1.00");
   const [showCustomFen, setShowCustomFen] = useState(false);
 
-  // Interactive sandbox moves when no AI chess task is selected
   const [interactiveMoves, setInteractiveMoves] = useState<string[]>([]);
   const [interactiveStatus, setInteractiveStatus] = useState("White to move");
-
-  // Which provider submission is displayed on the main Arena board
   const [selectedSubmissionId, setSelectedSubmissionId] = useState<string | null>(null);
   const [replayStep, setReplayStep] = useState(0);
 
-  // Derive active chess task data if current activeDetail is chess_tactics
+  const mandateSectionRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollToMandate = useCallback(() => {
+    mandateSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, []);
+
   const activeChessTask = activeDetail?.task.taskType === "chess_tactics" ? activeDetail : null;
 
   const chessSubmissions = useMemo(() => {
@@ -162,7 +162,6 @@ export function ChessArena({
     });
   }, [activeChessTask]);
 
-  // Default to the passed provider submission (Provider B) when a new chess task loads
   useEffect(() => {
     if (chessSubmissions.length === 0) {
       setSelectedSubmissionId(null);
@@ -278,8 +277,11 @@ export function ChessArena({
   const displayFen = activeBoardEntry ? activeBoardEntry.solution.startFen : fen;
   const displayMoves = activeBoardEntry ? activeBoardEntry.solution.movesSan : [];
   const isShowingProof = Boolean(activeBoardEntry);
+  const mandatePendingSign =
+    Boolean(activeDetail?.mandate) && activeDetail?.mandate?.status !== "settled";
+  const isSettledOrAttested =
+    activeDetail?.task.status === "settled" || activeDetail?.task.status === "attested";
 
-  // Determine illegal move SAN if provider failed chess legality
   const illegalMoveSan = useMemo(() => {
     if (!activeBoardEntry || activeBoardEntry.verification?.passed) return undefined;
     try {
@@ -297,7 +299,6 @@ export function ChessArena({
     return undefined;
   }, [activeBoardEntry]);
 
-  // Opponent header profile
   const opponentAvatarSrc = activeBoardEntry
     ? activeBoardEntry.verification?.passed
       ? "/avatars/wizard-gm.png"
@@ -322,7 +323,7 @@ export function ChessArena({
   const controlsPanel = (
     <div className="flex flex-col gap-3.5">
       {/* ChessXU Stake / Bounty Card */}
-      <div className="stake-card">
+      <div className="stake-card space-y-3">
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 text-white shadow-lg shadow-blue-500/25">
             <ShieldCheck className="h-5 w-5" />
@@ -339,16 +340,15 @@ export function ChessArena({
           </div>
         </div>
 
-        <div className="mt-3 flex items-center justify-between rounded-lg border border-white/10 bg-slate-950/60 px-2.5 py-1.5 text-[11px]">
+        <div className="flex items-center justify-between rounded-lg border border-white/10 bg-slate-950/60 px-2.5 py-1.5 text-[11px]">
           <div className="flex items-center gap-2">
             <span
               className={`h-2 w-2 rounded-full ${
-                activeDetail?.task.status === "attested" ||
-                activeDetail?.task.status === "settled"
+                isSettledOrAttested
                   ? "bg-emerald-400 shadow-[0_0_8px_#34d399]"
                   : activeDetail?.task.status === "rejected"
                     ? "bg-rose-400 shadow-[0_0_8px_#fb7185]"
-                    : activeDetail?.task.status === "mandate_prepared"
+                    : mandatePendingSign
                       ? "bg-sky-400 shadow-[0_0_8px_#38bdf8] animate-pulse"
                       : "bg-indigo-400 shadow-[0_0_8px_#818cf8]"
               }`}
@@ -361,20 +361,47 @@ export function ChessArena({
             {health ? `Chain ${health.chain.chainId}` : "HSK 133"}
           </span>
         </div>
+
+        {/* Above-the-Fold Mandate / Receipt Quick Jump */}
+        {mandatePendingSign && activeDetail?.mandate && (
+          <button
+            type="button"
+            onClick={scrollToMandate}
+            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-sky-400/40 bg-gradient-to-r from-sky-500/25 to-indigo-500/25 px-3 py-2 text-xs font-bold text-sky-200 shadow-md shadow-sky-500/10 transition hover:from-sky-500/35 hover:to-indigo-500/35"
+          >
+            <KeyRound className="h-3.5 w-3.5 text-sky-300" />
+            <span>
+              Sign EIP-712 Mandate ({activeDetail.mandate.humanAmount}{" "}
+              {activeDetail.mandate.assetSymbol})
+            </span>
+            <ArrowDown className="h-3.5 w-3.5" />
+          </button>
+        )}
+
+        {isSettledOrAttested && (
+          <button
+            type="button"
+            onClick={scrollToMandate}
+            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/25"
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            <span>View HSP Settlement &amp; Receipt</span>
+            <ArrowDown className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
 
       {/* Mode & Tactical Bounty Launcher */}
       <div className="rounded-xl border border-white/10 bg-slate-900/65 p-3.5 space-y-3 backdrop-blur-md">
         <div className="flex items-center justify-between border-b border-white/10 pb-2">
           <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
-            Arena Controls
+            Bounty Controls
           </span>
           <span className="rounded-full border border-indigo-400/30 bg-indigo-500/15 px-2 py-0.5 font-mono text-[10px] text-indigo-300">
-            {mode === "puzzle" ? "Puzzle Lab" : "Dual-Mode"}
+            Dual-Mode A2A
           </span>
         </div>
 
-        {/* Puzzle Presets */}
         <div className="space-y-1.5">
           <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
             Select Position / Puzzle
@@ -411,14 +438,13 @@ export function ChessArena({
           </div>
         </div>
 
-        {/* Budget Cap & Guard */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-slate-400">
             <span>Max Budget ({assetSymbol})</span>
             <button
               type="button"
               onClick={loadBudgetGuardPreset}
-              className="text-amber-300 hover:text-amber-200 underline underline-offset-2"
+              className="text-amber-300 underline underline-offset-2 hover:text-amber-200"
             >
               Test 0.35 Cap Guard
             </button>
@@ -463,7 +489,6 @@ export function ChessArena({
           </div>
         )}
 
-        {/* Primary Launch CTA */}
         <button
           type="button"
           disabled={submittingTask || !fenValidation.valid}
@@ -474,7 +499,6 @@ export function ChessArena({
           {submittingTask ? "Agents Competing & Verifying..." : "Launch AI Proof Bounty"}
         </button>
 
-        {/* Secondary Dual-Mode Demo CTA */}
         <button
           type="button"
           disabled={submittingTask}
@@ -486,7 +510,7 @@ export function ChessArena({
         </button>
       </div>
 
-      {/* Competing Providers Board Switcher (once a chess task has results) */}
+      {/* Competing Providers Board Switcher */}
       {chessSubmissions.length > 0 && (
         <div className="rounded-xl border border-white/10 bg-slate-900/65 p-3.5 space-y-2 backdrop-blur-md">
           <div className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
@@ -512,7 +536,7 @@ export function ChessArena({
                       : "border-white/10 bg-slate-950/60 hover:border-white/25"
                   }`}
                 >
-                  <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex min-w-0 items-center gap-2">
                     <img
                       src={passed ? "/avatars/wizard-gm.png" : "/avatars/bot-king.png"}
                       alt={submission.providerName}
@@ -602,104 +626,104 @@ export function ChessArena({
 
   return (
     <div className="flex flex-1 flex-col">
-      {/* Unified Single Glass Header Section (ChessScreen / PuzzleScreen Signature) */}
-      <div className="z-10 mx-auto w-full max-w-[1280px] flex-shrink-0 px-4 pt-3 md:px-6 md:pt-4">
-        <div className="relative w-full overflow-hidden rounded-xl border border-white/10 bg-white/5 shadow-lg backdrop-blur-xl">
-          <div
-            className={`pointer-events-none absolute -left-10 -top-10 h-24 w-24 rounded-full blur-xl ${
-              mode === "puzzle" ? "bg-amber-500/15" : "bg-blue-500/15"
-            }`}
-          />
+      {/* Compact Top Area: Mobile Brand Bar (md:hidden) + 1-Line Protocol Thesis Strip */}
+      <div className="z-10 mx-auto w-full max-w-[1280px] flex-shrink-0 space-y-2 px-4 pt-3 md:px-6 md:pt-3.5">
+        {/* Mobile-Only Brand & Wallet Bar (DesktopNav covers desktop) */}
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 backdrop-blur-xl md:hidden">
+          <button
+            type="button"
+            onClick={() => onNavigate("about")}
+            className="flex items-center gap-1.5 text-sm font-black tracking-tight text-white"
+          >
+            <span>♟️</span>
+            <span>ChessXU AI</span>
+          </button>
 
-          <div className="relative flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5">
-            {/* Left: Brand Title & Network Pill */}
-            <div className="flex min-w-0 items-center gap-3">
+          <div className="flex items-center gap-2">
+            {health && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                HSK {health.chain.chainId}
+              </span>
+            )}
+            {!isWalletConnected || usingSandboxSigner ? (
               <button
                 type="button"
-                onClick={() => onNavigate("about")}
-                className="group flex flex-shrink-0 items-center gap-1.5 text-base font-black leading-none tracking-tight text-white drop-shadow-md transition-colors hover:text-indigo-300 md:text-lg"
-                title="About ChessXU AI"
+                onClick={onConnectWallet}
+                className="rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 px-2.5 py-1 text-[11px] font-bold text-white"
               >
-                <span className="text-base transition-transform group-hover:scale-110">
-                  {mode === "puzzle" ? "🧩" : "♟️"}
-                </span>
-                <span>{mode === "puzzle" ? "Puzzle Lab" : "ChessXU AI"}</span>
+                ⚡ Connect
               </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onDisconnectWallet}
+                className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 font-mono text-[10px] text-emerald-300"
+              >
+                {payerAddress.slice(0, 6)}…
+                <LogOut className="h-3 w-3" />
+              </button>
+            )}
+          </div>
+        </div>
 
-              <div className="h-4 w-px flex-shrink-0 bg-white/10" />
-
-              {mode === "puzzle" ? (
-                <div className="flex items-center gap-2 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300">
-                  <span className="flex h-2 w-2 animate-pulse rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)]" />
-                  <span className="truncate">
-                    {maxPlies <= 1 ? "Mate in 1" : "Mate in 2"} • White to move
-                  </span>
-                </div>
-              ) : health ? (
-                <div className="flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-300">
-                  <span className="flex h-2 w-2 animate-pulse rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]" />
-                  <span>{health.chain.name}</span>
-                  <span className="hidden font-mono text-[10px] font-normal text-emerald-400/85 sm:inline">
-                    • HSP {health.hspMode} • {payerAddress.slice(0, 6)}…{payerAddress.slice(-4)}
-                  </span>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300">
-                  <span className="flex h-2 w-2 animate-pulse rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.85)]" />
-                  <span>API Connecting</span>
-                </div>
-              )}
+        {/* 1-Line Verified A2A Protocol Strip (Communicates the Hackathon Thesis Instantly) */}
+        <div className="relative overflow-hidden rounded-xl border border-indigo-500/20 bg-gradient-to-r from-indigo-950/60 via-slate-900/75 to-emerald-950/40 px-3.5 py-2 backdrop-blur-xl">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex items-center gap-2 font-semibold text-slate-200">
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
+              <span>Verify the work. Authorize the spend. Settle on-chain.</span>
             </div>
 
-            {/* Right: Actions */}
-            <div className="flex flex-shrink-0 items-center gap-2">
-              {!isWalletConnected || usingSandboxSigner ? (
+            <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+              <span
+                className={`rounded-full border px-2 py-0.5 ${
+                  activeDetail
+                    ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
+                    : "border-white/10 bg-white/5 text-slate-300"
+                }`}
+              >
+                1. Post Bounty
+              </span>
+              <span className="text-slate-600">→</span>
+              <span
+                className={`rounded-full border px-2 py-0.5 ${
+                  activeDetail?.task.status === "rejected"
+                    ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
+                    : currentStage >= 3
+                      ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
+                      : "border-white/10 bg-white/5 text-slate-300"
+                }`}
+              >
+                2. FIDE Verifier Blocks Hallucinations
+              </span>
+              <span className="text-slate-600">→</span>
+              {mandatePendingSign ? (
                 <button
                   type="button"
-                  onClick={onConnectWallet}
-                  className="flex items-center gap-1.5 rounded-lg border border-emerald-400/25 bg-gradient-to-r from-emerald-500 to-teal-500 px-3.5 py-1.5 text-xs font-bold text-white shadow-md transition hover:from-emerald-400 hover:to-teal-400 hover:shadow-emerald-500/25 active:scale-95"
+                  onClick={scrollToMandate}
+                  className="inline-flex items-center gap-1 rounded-full border border-sky-400/50 bg-sky-500/20 px-2.5 py-0.5 font-bold text-sky-200 transition hover:bg-sky-500/30 animate-pulse"
                 >
-                  <span className="text-[11px]">⚡</span>
-                  Connect Wallet
+                  3. Sign EIP-712 Mandate ↓
                 </button>
               ) : (
-                <button
-                  type="button"
-                  onClick={onDisconnectWallet}
-                  className="group flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-mono text-slate-300 transition hover:border-rose-500/35 hover:bg-white/10 hover:text-rose-300 active:scale-95"
-                  title="Disconnect Wallet"
+                <span
+                  className={`rounded-full border px-2 py-0.5 ${
+                    isSettledOrAttested
+                      ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
+                      : "border-white/10 bg-white/5 text-slate-300"
+                  }`}
                 >
-                  <span>
-                    {payerAddress.slice(0, 6)}…{payerAddress.slice(-4)}
-                  </span>
-                  <LogOut className="h-3.5 w-3.5" />
-                </button>
+                  3. EIP-712 HSP Settle
+                </span>
               )}
-
-              <button
-                type="button"
-                onClick={() => onNavigate(mode === "puzzle" ? "arena" : "agents")}
-                className="flex items-center gap-1.5 rounded-lg border border-purple-400/30 bg-gradient-to-r from-purple-600 to-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-md transition-all hover:from-purple-500 hover:to-indigo-500 hover:shadow-[0_0_15px_rgba(139,92,246,0.45)] active:scale-95"
-              >
-                {mode === "puzzle" ? (
-                  <>
-                    <Play className="h-3 w-3 fill-current" />
-                    Arena
-                  </>
-                ) : (
-                  <>
-                    <Swords className="h-3.5 w-3.5" />
-                    Agents
-                  </>
-                )}
-              </button>
             </div>
           </div>
         </div>
 
         {/* Production-Aware API Status Banner */}
         {bannerError && (
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200 backdrop-blur-md">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200 backdrop-blur-md">
             <div className="flex items-center gap-2">
               <ShieldAlert className="h-4 w-4 shrink-0 text-rose-400" />
               <span>{bannerError}</span>
@@ -724,7 +748,7 @@ export function ChessArena({
         </aside>
 
         {/* Center Main Stage — Chessboard + Player Cards + Live Verification/Settlement Flow */}
-        <main className="flex min-w-0 flex-1 flex-col items-center gap-5 px-0 py-1 md:px-5 md:py-3">
+        <main className="flex min-w-0 flex-1 flex-col items-center gap-5 px-0 py-1 md:px-5 md:py-2">
           <div className="flex w-full max-w-[540px] flex-col gap-2.5">
             {/* Top Row: Opponent / AI Agent Card + 3D & Board Theme Selector */}
             <div className="flex flex-wrap items-stretch gap-2 sm:flex-nowrap">
@@ -768,7 +792,6 @@ export function ChessArena({
                 )}
               </div>
 
-              {/* Signature ChessXU 3D Toggle + 4 Board Theme Swatches */}
               <BoardThemeBar
                 theme={boardTheme}
                 onChangeTheme={onChangeBoardTheme}
@@ -810,21 +833,31 @@ export function ChessArena({
                 </div>
               </div>
 
-              <div className="shrink-0 rounded-lg border border-white/10 bg-slate-950/80 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-indigo-300">
-                {isShowingProof
-                  ? `Ply ${replayStep}/${displayMoves.length}`
-                  : interactiveStatus}
-              </div>
+              {mandatePendingSign && activeDetail?.mandate ? (
+                <button
+                  type="button"
+                  onClick={scrollToMandate}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-purple-400/40 bg-gradient-to-r from-purple-600 to-indigo-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-md transition hover:from-purple-500 hover:to-indigo-500"
+                >
+                  <KeyRound className="h-3 w-3" />
+                  Sign {activeDetail.mandate.humanAmount} {activeDetail.mandate.assetSymbol} ↓
+                </button>
+              ) : (
+                <div className="shrink-0 rounded-lg border border-white/10 bg-slate-950/80 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-indigo-300">
+                  {isShowingProof
+                    ? `Ply ${replayStep}/${displayMoves.length}`
+                    : interactiveStatus}
+                </div>
+              )}
             </div>
 
-            {/* Mobile Controls (below board on < md, matching ChessGameWrapper.tsx) */}
+            {/* Mobile Controls (below board on < md) */}
             <div className="mt-1 md:hidden">{controlsPanel}</div>
           </div>
 
           {/* Live 6-Stage Protocol Workflow & Settlement Panels below Board */}
           {activeDetail ? (
             <div className="w-full space-y-4">
-              {/* 6-Stage Lifecycle Strip */}
               <div className="card-surface px-3.5 py-3">
                 <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
                   {STAGES.map((stage, idx) => {
@@ -849,24 +882,25 @@ export function ChessArena({
                 </div>
               </div>
 
-              {/* Mandate Signer first when ready so signing is effortless */}
-              {activeDetail.mandate && (
-                <MandateSigner
-                  task={activeDetail.task}
-                  mandate={activeDetail.mandate}
-                  usingSandboxWallet={usingSandboxSigner || !isWalletConnected}
-                  settling={settling}
-                  onSettle={onSettle}
-                />
-              )}
+              <div ref={mandateSectionRef} className="space-y-4">
+                {activeDetail.mandate && (
+                  <MandateSigner
+                    task={activeDetail.task}
+                    mandate={activeDetail.mandate}
+                    usingSandboxWallet={usingSandboxSigner || !isWalletConnected}
+                    settling={settling}
+                    onSettle={onSettle}
+                  />
+                )}
 
-              <ReceiptCard
-                taskId={activeDetail.task.id}
-                settlement={activeDetail.settlement}
-                receipt={activeDetail.receipt}
-                registryConfigured={Boolean(health?.registryConfigured)}
-                onAttest={onAttest}
-              />
+                <ReceiptCard
+                  taskId={activeDetail.task.id}
+                  settlement={activeDetail.settlement}
+                  receipt={activeDetail.receipt}
+                  registryConfigured={Boolean(health?.registryConfigured)}
+                  onAttest={onAttest}
+                />
+              </div>
 
               <OfferBoard task={activeDetail.task} quotes={activeDetail.quotes} />
 
@@ -884,10 +918,10 @@ export function ChessArena({
             <div className="w-full max-w-[540px] rounded-xl border border-indigo-500/20 bg-gradient-to-br from-indigo-950/40 via-slate-900/70 to-slate-950/80 p-4 text-center backdrop-blur-md">
               <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-300">
                 <Sparkles className="h-3.5 w-3.5" />
-                Try the Board or Launch a Live AI Proof Bounty
+                Live A2A Verification Demo — Zero Hallucination Payouts
               </div>
               <p className="mt-1 text-xs text-slate-400">
-                Click any White piece above to make legal moves right now, or click{" "}
+                Play moves directly on the 3D board or click{" "}
                 <span className="font-semibold text-white">Launch AI Proof Bounty</span> to watch{" "}
                 <span className="text-rose-300">BlitzLLM (0.40 USDC)</span> get blocked for an
                 illegal move while{" "}

@@ -4,12 +4,15 @@ import { BarChart3, Crown, Play, ShieldAlert, Sparkles } from "lucide-react";
 import type { ChessTacticsCriteria, Hex, TaskType } from "../lib/types";
 import { CHESS_PUZZLE_PRESETS } from "../lib/chessPresets";
 import { ChessBoard } from "./ChessBoard";
+import type { BoardTheme } from "./BoardThemeBar";
 
 interface TaskFormProps {
   payerAddress: Hex;
   chainId: number;
   assetSymbol: string;
   submitting: boolean;
+  boardTheme?: BoardTheme;
+  is3DView?: boolean;
   onSubmit: (payload: {
     taskType: TaskType;
     title: string;
@@ -35,6 +38,8 @@ export function TaskForm({
   chainId,
   assetSymbol,
   submitting,
+  boardTheme = "dark",
+  is3DView = false,
   onSubmit
 }: TaskFormProps) {
   const [taskType, setTaskType] = useState<TaskType>("chess_tactics");
@@ -133,13 +138,13 @@ export function TaskForm({
         </div>
 
         {/* Dual-Mode Toggle */}
-        <div className="inline-flex rounded-lg border border-slate-800 bg-slate-950 p-1 text-xs">
+        <div className="inline-flex rounded-xl border border-white/10 bg-slate-950/80 p-1 text-xs">
           <button
             type="button"
             onClick={() => setTaskType("chess_tactics")}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-bold transition ${
               taskType === "chess_tactics"
-                ? "bg-emerald-500 text-slate-950 font-semibold"
+                ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md"
                 : "text-slate-400 hover:text-white"
             }`}
           >
@@ -149,9 +154,9 @@ export function TaskForm({
           <button
             type="button"
             onClick={() => setTaskType("price_report")}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-bold transition ${
               taskType === "price_report"
-                ? "bg-sky-500 text-slate-950 font-semibold"
+                ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md"
                 : "text-slate-400 hover:text-white"
             }`}
           >
@@ -163,8 +168,8 @@ export function TaskForm({
 
       {taskType === "chess_tactics" ? (
         <div className="grid gap-5 md:grid-cols-12 items-start">
-          <div className="md:col-span-5 flex flex-col items-center gap-2 rounded-xl border border-slate-800/90 bg-slate-950/70 p-3.5">
-            <ChessBoard startFen={fen} compact />
+          <div className="md:col-span-5 flex flex-col items-center gap-2 rounded-xl border border-white/10 bg-slate-950/70 p-3.5">
+            <ChessBoard startFen={fen} theme={boardTheme} is3DView={is3DView} compact />
             <div className="text-center font-mono text-[10px] text-slate-400">
               {fenValidation.valid ? "Valid FIDE FEN · White to move" : fenValidation.error}
             </div>
@@ -286,10 +291,10 @@ export function TaskForm({
               <button
                 type="submit"
                 disabled={submitting || !fenValidation.valid}
-                className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-lg border border-purple-400/35 bg-gradient-to-r from-purple-600 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-purple-500/20 transition hover:from-purple-500 hover:to-indigo-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Play className="h-3.5 w-3.5" />
-                {submitting ? "Solving & Verifying..." : "Launch Chess Agent Bounty"}
+                {submitting ? "Solving & Verifying..." : "Launch AI Proof Bounty"}
               </button>
             </div>
           </div>
@@ -404,7 +409,7 @@ export function TaskForm({
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-lg border border-emerald-400/30 bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-2 text-xs font-bold text-white shadow-md shadow-emerald-500/20 transition hover:from-emerald-400 hover:to-teal-400 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Play className="h-3.5 w-3.5" />
               {submitting ? "Negotiating & Verifying..." : "Launch Agent Negotiation"}

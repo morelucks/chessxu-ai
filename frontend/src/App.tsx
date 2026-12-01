@@ -26,7 +26,6 @@ import { AuditTimeline } from "./components/AuditTimeline";
 
 const TAB_TO_PATH: Record<NavTab, string> = {
   arena: "/",
-  puzzle: "/puzzle",
   agents: "/agents",
   history: "/history",
   about: "/about"
@@ -34,7 +33,6 @@ const TAB_TO_PATH: Record<NavTab, string> = {
 
 function pathToTab(pathname: string): NavTab {
   const clean = pathname.replace(/\/+$/, "") || "/";
-  if (clean === "/puzzle") return "puzzle";
   if (clean === "/agents" || clean === "/pvp") return "agents";
   if (clean === "/history" || clean === "/ledger") return "history";
   if (clean === "/about") return "about";
@@ -255,18 +253,17 @@ export function App() {
       <DesktopNav
         activeTab={activeTab}
         onSelectTab={navigate}
+        health={health}
         walletLabel={walletLabel}
         isWalletConnected={isConnected && !useSandboxSigner}
-        onWalletClick={
-          isConnected && !useSandboxSigner ? handleDisconnectWallet : handleConnectWallet
-        }
+        onConnectWallet={handleConnectWallet}
+        onDisconnectWallet={handleDisconnectWallet}
       />
 
       {/* Main Routed Content */}
       <div className="flex flex-1 flex-col">
-        {(activeTab === "arena" || activeTab === "puzzle") && (
+        {activeTab === "arena" && (
           <ChessArena
-            mode={activeTab}
             health={health}
             bannerError={bannerError}
             tasks={tasks}
@@ -429,6 +426,8 @@ export function App() {
                   chainId={health?.chain.chainId ?? 133}
                   assetSymbol={health?.supportedAsset.symbol ?? "USDC"}
                   submitting={submittingTask}
+                  boardTheme={boardTheme}
+                  is3DView={is3DView}
                   onSubmit={handleCreateTask}
                 />
 

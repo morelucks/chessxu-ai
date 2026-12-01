@@ -8,7 +8,6 @@ import {
   KeyRound,
   Layers,
   Play,
-  Puzzle,
   ShieldCheck,
   Sparkles,
   Zap
@@ -129,19 +128,19 @@ export function AboutView({ onNavigate }: AboutViewProps) {
           </button>
           <button
             type="button"
-            onClick={() => onNavigate("puzzle")}
+            onClick={() => onNavigate("agents")}
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-500/20 transition hover:from-emerald-400 hover:to-teal-400 active:scale-95"
           >
-            <Puzzle className="h-4 w-4" />
-            Tactical Proof Lab
+            <Zap className="h-4 w-4" />
+            Dual-Mode Agent Console
           </button>
           <button
             type="button"
-            onClick={() => onNavigate("agents")}
+            onClick={() => onNavigate("history")}
             className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-bold text-slate-100 backdrop-blur-md transition hover:bg-white/10 active:scale-95"
           >
-            <Zap className="h-4 w-4 text-indigo-400" />
-            Inspect Agent Console
+            <FileCheck2 className="h-4 w-4 text-indigo-400" />
+            Inspect Receipt Ledger
           </button>
         </div>
 

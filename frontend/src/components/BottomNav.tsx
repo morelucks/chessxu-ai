@@ -1,4 +1,4 @@
-import { Gamepad2, History, Puzzle, Sparkles, Zap } from "lucide-react";
+import { Gamepad2, History, Sparkles, Zap } from "lucide-react";
 import type { NavTab } from "./DesktopNav";
 
 interface BottomNavProps {
@@ -12,7 +12,6 @@ const NAV_ITEMS: Array<{
   icon: typeof Gamepad2;
 }> = [
   { id: "arena", label: "Arena", icon: Gamepad2 },
-  { id: "puzzle", label: "Puzzle", icon: Puzzle },
   { id: "agents", label: "Agents", icon: Zap },
   { id: "history", label: "Ledger", icon: History },
   { id: "about", label: "About", icon: Sparkles }
@@ -21,7 +20,7 @@ const NAV_ITEMS: Array<{
 export function BottomNav({ activeTab, onSelectTab }: BottomNavProps) {
   return (
     <div
-      className="fixed bottom-0 left-0 right-0 z-50 px-2 md:hidden"
+      className="fixed bottom-0 left-0 right-0 z-50 px-3 md:hidden"
       style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 6px)", paddingTop: "2px" }}
     >
       <div className="mx-auto flex max-w-md items-center justify-around rounded-2xl border border-white/10 bg-slate-950/90 p-1.5 backdrop-blur-lg shadow-2xl">
@@ -51,4 +50,3 @@ export function BottomNav({ activeTab, onSelectTab }: BottomNavProps) {
     </div>
   );
 }
-

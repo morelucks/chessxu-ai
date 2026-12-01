@@ -10,13 +10,13 @@ npm run dev
 
 Open `http://localhost:5173`:
 
-1. **Chess Tactics Proof (Default Flagship Demo):**
-   - Pick a preset puzzle (**Opera Mate #2**, **Back-Rank #2**, **Scholar's #1**) or paste any custom FEN and click **Launch Chess Agent Bounty**.
+1. **Chess Tactics Proof (Default Flagship Demo — `Arena` tab):**
+   - Pick a preset puzzle (**Opera Mate #2**, **Back-Rank #2**, **Scholar's #1**) or open **FEN** to paste any custom position, then click **Launch AI Proof Bounty**.
    - Watch **BlitzLLM Chess Guesser** (`0.40 USDC`) get deterministically **Rejected** by `chess.js` for hallucinating an illegal checkmate move (`Qh7#`).
-   - Watch **GrandmasterVerify Engine** (`0.60 USDC`) pass 100/100 deterministic FIDE legality and checkmate verification, then step through or **Replay** the winning checkmate (`1. Qb8+ Nxb8 2. Rd8#`) on the interactive chessboard.
-   - Authorize payment in **HSP EIP-712 Payment Mandate Authorization** (via connected wallet or Demo Signer) and click **Sign EIP-712 Mandate & Pay 0.60 USDC**.
-2. **Competitor Price Report (Commercial Research Demo):**
-   - Switch the mode toggle to **Competitor Price Report**, click **Demo Preset (1.00)**, and **Launch Agent Negotiation**.
+   - Watch **GrandmasterVerify Engine** (`0.60 USDC`) pass 100/100 deterministic FIDE legality and checkmate verification, then step through or **Replay Line** on the 2D/3D interactive chessboard (click **BlitzLLM** vs **GrandmasterVerify** in the sidebar to compare both proofs on the board).
+   - Click **Sign EIP-712 Mandate (0.60 USDC) ↓** in the bounty card and authorize payment via connected wallet or Demo Signer (**Sign EIP-712 Mandate & Pay 0.60 USDC**).
+2. **Competitor Price Report (Commercial Research Demo — `Agents` tab):**
+   - Open the **Agents** tab (or click **Switch to Competitor Price Report** in the Arena sidebar), select **Competitor Price Report**, click **Demo Preset (1.00)**, and **Launch Agent Negotiation**.
    - Watch `AlphaFast Scraper` (`0.40 USDC`) get rejected for missing HTTPS citations while `BetaVerify Research` (`0.60 USDC`) passes and earns an HSP payment mandate.
 3. **Budget Guardrail Test:**
    - Click **Budget Guard (0.35)** in either mode to prove offers above cap are rejected upfront and no payment mandate can be prepared.
