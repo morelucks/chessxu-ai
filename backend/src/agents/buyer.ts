@@ -94,7 +94,7 @@ export class BuyerAgent {
       logs.push({
         type: "DELIVERABLE_SUBMITTED",
         actor: provider.id,
-        summary: `${provider.name} submitted deliverable (artifactHash=${submission.artifactHash.slice(0, 14)}...).`,
+        summary: `${quote.providerName} submitted deliverable (artifactHash=${submission.artifactHash.slice(0, 14)}...).`,
         metadata: {
           submissionId: submission.id,
           artifactHash: submission.artifactHash,
@@ -113,7 +113,7 @@ export class BuyerAgent {
         logs.push({
           type: "VERIFICATION_PASSED",
           actor: "verifier-agent",
-          summary: `Verifier approved ${provider.name} (${verification.score}/100). Buyer Agent recommends paying ${quote.price} ${task.assetSymbol}.`,
+          summary: `Verifier approved ${quote.providerName} (${verification.score}/100). Buyer Agent recommends paying ${quote.price} ${task.assetSymbol}.`,
           metadata: {
             verificationId: verification.id,
             evidenceHash: verification.evidenceHash,
@@ -128,7 +128,7 @@ export class BuyerAgent {
       logs.push({
         type: "VERIFICATION_REJECTED",
         actor: "verifier-agent",
-        summary: `Verifier rejected ${provider.name}: ${verification.summary}`,
+        summary: `Verifier rejected ${quote.providerName}: ${verification.summary}`,
         metadata: {
           verificationId: verification.id,
           evidenceHash: verification.evidenceHash,

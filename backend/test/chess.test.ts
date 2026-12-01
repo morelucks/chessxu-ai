@@ -143,6 +143,93 @@ describe("backend/chess deterministic verification", () => {
 
     expect(settled.task.status).toBe("settled");
     expect(settled.settlement?.status).toBe("settled");
+
+    // Verify chess audit logs use chess provider names rather than price-report names
+    const auditSummaries = settled.auditTrail.map((e) => e.summary).join("\n");
+    expect(auditSummaries).toContain("BlitzLLM Chess Guesser");
+    expect(auditSummaries).toContain("GrandmasterVerify Engine");
+    expect(auditSummaries).not.toContain("AlphaFast Scraper");
+    expect(auditSummaries).not.toContain("BetaVerify Research");
+  });
+
+  it("returns 400 for malformed or already-checkmated FENs and enforces server-authoritative chain/asset", async () => {
+    const ctx = createApp({ sqlitePath: ":memory:", hspMode: "sandbox", hskChainId: 133 });
+    const server = await new Promise<Server>((resolve) => {
+      const s = ctx.app.listen(0, "127.0.0.1", () => resolve(s));
+    });
+    servers.push(server);
+    const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+
+    // 1. Malformed FEN -> 400
+    const badFenRes = await fetch(`${baseUrl}/api/tasks?autoRun=true`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        taskType: "chess_tactics",
+        title: "Invalid FEN Test",
+        prompt: "Solve this invalid FEN position.",
+        maxBudget: "1.00",
+        payerAddress: PAYER.address,
+        chessCriteria: {
+          fen: "not-a-valid-fen-string-12345",
+          goal: "checkmate",
+          maxPlies: 3,
+          requireExplanation: true
+        }
+      })
+    });
+    expect(badFenRes.status).toBe(400);
+
+    // 2. Already checkmated FEN (Scholar's Mate final board) -> 400
+    const mateOverRes = await fetch(`${baseUrl}/api/tasks?autoRun=true`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        taskType: "chess_tactics",
+        title: "Already Checkmate FEN",
+        prompt: "Position already in checkmate should fail validation cleanly.",
+        maxBudget: "1.00",
+        payerAddress: PAYER.address,
+        chessCriteria: {
+          fen: "r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4",
+          goal: "checkmate",
+          maxPlies: 3,
+          requireExplanation: true
+        }
+      })
+    });
+    expect(mateOverRes.status).toBe(400);
+
+    // 3. Spoofed assetAddress & chainId are overridden by authoritative server config
+    const spoofedRes = await fetch(`${baseUrl}/api/tasks`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        taskType: "chess_tactics",
+        title: "Policy Override Guard Test",
+        prompt: "Ensure client cannot spoof token address or chain ID.",
+        maxBudget: "1.00",
+        payerAddress: PAYER.address,
+        chainId: 177,
+        assetSymbol: "FAKE",
+        assetAddress: "0xdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+        assetDecimals: 18,
+        chessCriteria: {
+          fen: CURATED_CHESS_PUZZLES[0].fen,
+          goal: "checkmate",
+          maxPlies: 3,
+          requireExplanation: true
+        }
+      })
+    });
+    expect(spoofedRes.status).toBe(201);
+    const spoofed = (await spoofedRes.json()) as TaskDetailResponse;
+    expect(spoofed.task.chainId).toBe(133);
+    expect(spoofed.task.assetSymbol).toBe("USDC");
+    expect(spoofed.task.assetDecimals).toBe(6);
+    expect(spoofed.task.assetAddress.toLowerCase()).toBe(
+      "0x0000000000000000000000000000000000000001"
+    );
   });
 });
 

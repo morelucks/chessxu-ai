@@ -1,3 +1,4 @@
+import { Chess } from "chess.js";
 import { z } from "zod";
 
 const hexAddressRegex = /^0x[a-fA-F0-9]{40}$/;
@@ -21,7 +22,27 @@ export const taskCriteriaSchema = z.object({
 export const taskTypeSchema = z.enum(["chess_tactics", "price_report"]);
 
 export const chessTacticsCriteriaSchema = z.object({
-  fen: z.string().min(10).max(160),
+  fen: z
+    .string()
+    .trim()
+    .min(10)
+    .max(160)
+    .superRefine((fen, ctx) => {
+      try {
+        const game = new Chess(fen);
+        if (game.isGameOver() || game.moves().length === 0) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "FEN position is already game over or has no legal moves."
+          });
+        }
+      } catch (err) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: err instanceof Error ? `Invalid FEN: ${err.message}` : "Invalid FEN string."
+        });
+      }
+    }),
   goal: z.enum(["checkmate", "legal_best_line"]).default("checkmate"),
   maxPlies: z.number().int().min(1).max(10).default(3),
   requireExplanation: z.boolean().default(true)

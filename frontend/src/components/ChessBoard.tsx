@@ -233,22 +233,12 @@ export function ChessBoard({
     return () => clearTimeout(timer);
   }, [isReplayMode, autoRespondBlack, playMoves, replay.frames]);
 
-  if (replay.fenError || replay.frames.length === 0) {
-    return (
-      <div className="rounded-lg border border-rose-500/40 bg-rose-950/25 p-3 text-xs text-rose-300">
-        Invalid FEN: {replay.fenError}
-      </div>
-    );
-  }
+  const current = replay.frames.length > 0 ? replay.frames[Math.min(step, maxStep)] : undefined;
 
-  const current = replay.frames[Math.min(step, maxStep)];
-  const boardGame = new Chess(current.fen);
-  const matrix = boardGame.board();
-
-  // Compute legal targets for interactive click-to-move
+  // Compute legal targets for interactive click-to-move (must run unconditionally before early return)
   const legalTargetMap = useMemo(() => {
     const map = new Map<string, { isCapture: boolean; san: string }>();
-    if (isReplayMode || !selectedSquare || step !== maxStep) return map;
+    if (!current || isReplayMode || !selectedSquare || step !== maxStep) return map;
     try {
       const g = new Chess(current.fen);
       const moves = g.moves({ square: selectedSquare, verbose: true });
@@ -259,10 +249,21 @@ export function ChessBoard({
       // ignore
     }
     return map;
-  }, [isReplayMode, selectedSquare, current.fen, step, maxStep]);
+  }, [current, isReplayMode, selectedSquare, step, maxStep]);
+
+  if (replay.fenError || !current) {
+    return (
+      <div className="rounded-lg border border-rose-500/40 bg-rose-950/25 p-3 text-xs text-rose-300">
+        Invalid FEN: {replay.fenError}
+      </div>
+    );
+  }
+
+  const boardGame = new Chess(current.fen);
+  const matrix = boardGame.board();
 
   function handleSquareClick(square: Square) {
-    if (isReplayMode || step !== maxStep || boardGame.isGameOver()) return;
+    if (!current || isReplayMode || step !== maxStep || boardGame.isGameOver()) return;
 
     const targetInfo = legalTargetMap.get(square);
     if (selectedSquare && targetInfo) {

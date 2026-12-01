@@ -99,11 +99,11 @@ export function createApp(overrides: Partial<AppConfig> = {}): ApiContext {
   app.post("/api/tasks", async (req, res, next) => {
     try {
       const payload = createTaskInputSchema.parse({
+        ...req.body,
         assetSymbol: config.hspSupportedAsset,
         assetAddress: config.hspAssetAddress,
         assetDecimals: config.hspAssetDecimals,
-        chainId: config.hskChainId,
-        ...req.body
+        chainId: config.hskChainId
       });
       const detail = orchestrator.createTask(payload);
       if (req.query.autoRun === "true") {

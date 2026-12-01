@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { KeyRound, Lock, ShieldCheck, Wallet } from "lucide-react";
-import { useAccount, useSignTypedData } from "wagmi";
+import { useAccount, useChainId, useSignTypedData, useSwitchChain } from "wagmi";
 import { privateKeyToAccount } from "viem/accounts";
 import type { Hex, PreparedMandate, TaskRecord } from "../lib/types";
 
@@ -25,6 +25,8 @@ export function MandateSigner({
   onSettle
 }: MandateSignerProps) {
   const { address, isConnected } = useAccount();
+  const activeChainId = useChainId();
+  const { switchChainAsync } = useSwitchChain();
   const { signTypedDataAsync } = useSignTypedData();
   const [signingError, setSigningError] = useState<string | null>(null);
   const [signingLocal, setSigningLocal] = useState(false);
@@ -35,6 +37,8 @@ export function MandateSigner({
   const sandboxMatchesPayer =
     usingSandboxWallet &&
     SANDBOX_DEMO_ACCOUNT.address.toLowerCase() === mandate.message.payer.toLowerCase();
+  const walletNeedsChainSwitch =
+    walletMatchesPayer && activeChainId !== mandate.typedData.domain.chainId;
 
   async function handleSignAndSettle() {
     setSigningError(null);
@@ -59,6 +63,9 @@ export function MandateSigner({
 
       let signature: Hex;
       if (walletMatchesPayer) {
+        if (activeChainId !== mandate.typedData.domain.chainId) {
+          await switchChainAsync({ chainId: mandate.typedData.domain.chainId });
+        }
         signature = await signTypedDataAsync(typedDataParams);
       } else if (sandboxMatchesPayer) {
         signature = await SANDBOX_DEMO_ACCOUNT.signTypedData(typedDataParams);
@@ -151,7 +158,14 @@ export function MandateSigner({
           <div className="flex items-center gap-2 text-xs text-slate-400">
             <Lock className="h-3.5 w-3.5 text-slate-500" />
             {walletMatchesPayer ? (
-              <span>Ready to sign via connected browser wallet.</span>
+              walletNeedsChainSwitch ? (
+                <span className="text-amber-300">
+                  Wallet is on chain {activeChainId}; signing will prompt switching to HSK Chain (
+                  {mandate.message.chainId}).
+                </span>
+              ) : (
+                <span>Ready to sign via connected browser wallet.</span>
+              )
             ) : sandboxMatchesPayer ? (
               <span>
                 Using local Sandbox Demo Signer (Anvil #0 — test-only EIP-712 signature, no real funds).
