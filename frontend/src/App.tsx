@@ -95,7 +95,10 @@ export function App() {
 
   const [is3DView, setIs3DView] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
-    return window.localStorage.getItem("chessxu_3d_view") === "true";
+    const saved = window.localStorage.getItem("chessxu_3d_view");
+    if (saved === "true") return true;
+    if (saved === "false") return false;
+    return window.innerWidth >= 768;
   });
 
   const [useSandboxSigner, setUseSandboxSigner] = useState(true);

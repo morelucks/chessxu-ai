@@ -1,4 +1,4 @@
-import { CheckCircle2, ShieldCheck, XCircle } from "lucide-react";
+import { CheckCircle2, KeyRound, ShieldCheck, Swords, XCircle } from "lucide-react";
 import type { VerificationResult } from "../lib/types";
 
 interface MoveHistorySidebarProps {
@@ -36,7 +36,7 @@ export function MoveHistorySidebar({
     <div className="flex h-full flex-col gap-4">
       <div>
         <h3 className="border-b border-slate-700/80 pb-2 text-center text-sm font-bold tracking-tight text-slate-100">
-          Move History
+          {movesSan.length === 0 && !activeVerification ? "AI Matchup & Proof" : "Move History"}
         </h3>
         {activeProviderLabel && (
           <p className="mt-1.5 text-center text-[11px] text-slate-400">
@@ -45,15 +45,91 @@ export function MoveHistorySidebar({
         )}
       </div>
 
-      {/* Tabular Move History */}
-      <div className="flex-1 overflow-y-auto pr-0.5 space-y-3">
-        {movesSan.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-700/70 bg-slate-900/40 px-4 py-8 text-center">
-            <span className="text-2xl opacity-70">♟️</span>
-            <p className="mt-2 text-xs font-semibold text-slate-300">No moves yet</p>
-            <p className="mt-1 text-[11px] text-slate-500">
-              Click any piece on the board to try a move, or launch an AI Proof Bounty to verify
-              competing solvers.
+      {/* Body */}
+      <div className="flex-1 space-y-3 overflow-y-auto pr-0.5">
+        {movesSan.length === 0 && !activeVerification ? (
+          <div className="space-y-3">
+            {/* Competing AI Provider Preview Cards */}
+            <div className="rounded-xl border border-white/10 bg-slate-900/70 p-3 space-y-2.5">
+              <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                <span className="inline-flex items-center gap-1.5">
+                  <Swords className="h-3.5 w-3.5 text-indigo-400" />
+                  Competing Solvers
+                </span>
+                <span className="font-mono text-[10px] text-slate-400">2 Agents</span>
+              </div>
+
+              <div className="rounded-lg border border-rose-500/25 bg-rose-950/20 p-2.5 space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <img
+                    src="/avatars/bot-king.png"
+                    alt="BlitzLLM Chess Guesser"
+                    className="h-8 w-8 rounded-md border border-rose-500/35 object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-xs font-bold text-white">BlitzLLM Guesser</div>
+                    <div className="flex items-center gap-1.5 font-mono text-[10px]">
+                      <span className="text-rose-300 font-semibold">0.40 USDC</span>
+                      <span className="text-slate-500">•</span>
+                      <span className="text-rose-400/90">Unverified LLM</span>
+                    </div>
+                  </div>
+                </div>
+                <p className="text-[10px] leading-snug text-slate-400">
+                  Bids cheapest but guesses without engine rules — hallucinated checkmates are
+                  caught &amp; blocked.
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-emerald-500/25 bg-emerald-950/20 p-2.5 space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <img
+                    src="/avatars/wizard-gm.png"
+                    alt="GrandmasterVerify Engine"
+                    className="h-8 w-8 rounded-md border border-emerald-500/35 object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-xs font-bold text-white">GrandmasterVerify</div>
+                    <div className="flex items-center gap-1.5 font-mono text-[10px]">
+                      <span className="text-emerald-300 font-semibold">0.60 USDC</span>
+                      <span className="text-slate-500">•</span>
+                      <span className="text-emerald-400/90">FIDE Proven</span>
+                    </div>
+                  </div>
+                </div>
+                <p className="text-[10px] leading-snug text-slate-400">
+                  Computes legal forced mate verified by{" "}
+                  <code className="font-mono text-emerald-300">chess.js</code> to unlock the
+                  EIP-712 HSP mandate.
+                </p>
+              </div>
+            </div>
+
+            {/* Keyless Protocol Guardrails Summary */}
+            <div className="rounded-xl border border-indigo-500/20 bg-indigo-950/25 p-3 space-y-2">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-indigo-300">
+                <KeyRound className="h-3.5 w-3.5" />
+                Payment Guardrails
+              </div>
+              <ul className="space-y-1.5 text-[11px] text-slate-300">
+                <li className="flex items-center gap-1.5">
+                  <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-400" />
+                  <span>Deterministic FIDE check before pay</span>
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-400" />
+                  <span>Keyless EIP-712 wallet authorization</span>
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-400" />
+                  <span>Immutable HSK Chain receipt hash</span>
+                </li>
+              </ul>
+            </div>
+
+            <p className="text-center text-[10px] text-slate-500">
+              Try moving any White piece on the board or click{" "}
+              <span className="font-semibold text-slate-300">Launch AI Proof Bounty</span>.
             </p>
           </div>
         ) : (
@@ -140,7 +216,7 @@ export function MoveHistorySidebar({
                   )}
                   <div className="min-w-0">
                     <div className="font-medium text-slate-200">{c.label}</div>
-                    <div className="text-[10px] text-slate-400 leading-snug">{c.reason}</div>
+                    <div className="text-[10px] leading-snug text-slate-400">{c.reason}</div>
                   </div>
                 </div>
               ))}
@@ -156,4 +232,3 @@ export function MoveHistorySidebar({
     </div>
   );
 }
-

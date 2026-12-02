@@ -23,6 +23,8 @@ interface VerificationPanelProps {
   verifications: VerificationResult[];
   boardTheme?: BoardTheme;
   is3DView?: boolean;
+  /** Hide duplicate embedded mini-boards when rendered inside the main 3D ChessArena */
+  hideEmbeddedBoards?: boolean;
 }
 
 export function VerificationPanel({
@@ -30,7 +32,8 @@ export function VerificationPanel({
   submissions,
   verifications,
   boardTheme = "dark",
-  is3DView = false
+  is3DView = false,
+  hideEmbeddedBoards = false
 }: VerificationPanelProps) {
   const [expandedSubmission, setExpandedSubmission] = useState<string | null>(null);
 
@@ -120,20 +123,26 @@ export function VerificationPanel({
 
               <p className="text-xs text-slate-300">{ver.summary}</p>
 
-              {/* Interactive Chess Board Replay for Chess Tactics Deliverables */}
+              {/* Interactive Chess Board Replay (or compact notation summary in Arena) */}
               {isChess && chessSol && (
-                <div className="grid gap-4 rounded-xl border border-slate-800 bg-slate-950/80 p-4 md:grid-cols-12 items-center">
-                  <div className="md:col-span-5 flex justify-center">
-                    <ChessBoard
-                      startFen={chessSol.startFen}
-                      movesSan={chessSol.movesSan}
-                      startAtEnd={ver.passed}
-                      theme={boardTheme}
-                      is3DView={is3DView}
-                      compact
-                    />
-                  </div>
-                  <div className="md:col-span-7 space-y-2.5 text-xs">
+                <div
+                  className={`grid gap-4 rounded-xl border border-slate-800 bg-slate-950/80 p-4 items-center ${
+                    hideEmbeddedBoards ? "grid-cols-1" : "md:grid-cols-12"
+                  }`}
+                >
+                  {!hideEmbeddedBoards && (
+                    <div className="md:col-span-5 flex justify-center">
+                      <ChessBoard
+                        startFen={chessSol.startFen}
+                        movesSan={chessSol.movesSan}
+                        startAtEnd={ver.passed}
+                        theme={boardTheme}
+                        is3DView={is3DView}
+                        compact
+                      />
+                    </div>
+                  )}
+                  <div className={`${hideEmbeddedBoards ? "" : "md:col-span-7"} space-y-2.5 text-xs`}>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-sky-300">
                         Eval: {chessSol.evaluation}
