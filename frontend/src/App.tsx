@@ -159,17 +159,18 @@ export function App() {
         !["localhost", "127.0.0.1"].includes(window.location.hostname);
       const isLocalApi = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(API_BASE);
 
+      const apiLabel = API_BASE || (typeof window !== "undefined" ? `${window.location.origin}/api` : "/api");
       if (isRemoteHost && isLocalApi) {
         setBannerError(
-          `Backend API URL is not configured for production (still targeting ${API_BASE}). Set VITE_API_BASE_URL in Vercel and redeploy.`
+          `Backend API URL is not configured for production (still targeting ${API_BASE}). Set VITE_API_BASE_URL and redeploy.`
         );
       } else if (isRemoteHost) {
         setBannerError(
-          `ChessXU API (${API_BASE}) unreachable: ${detail}. Free-tier instances may take ~30s to wake up.`
+          `ChessXU API (${apiLabel}) unreachable: ${detail}. Check that the Node.js app is running and click Retry.`
         );
       } else {
         setBannerError(
-          `API unreachable (${API_BASE}): ${detail}. Start the backend with "npm run dev:backend".`
+          `API unreachable (${apiLabel}): ${detail}. Start the backend with "npm run dev:backend".`
         );
       }
     }

@@ -309,4 +309,30 @@ describe("backend/api E2E", () => {
     expect(blockedRes.status).toBe(200);
     expect(blockedRes.headers.get("access-control-allow-origin")).toBeNull();
   });
+
+  it("serves bundled frontend SPA alongside /api/* routes when staticDir is configured", async () => {
+    const tmpStatic = fs.mkdtempSync(path.join(__dirname, "tmp-static-"));
+    try {
+      fs.writeFileSync(
+        path.join(tmpStatic, "index.html"),
+        "<!doctype html><html><body>ChessXU Single-Host SPA</body></html>"
+      );
+
+      const { baseUrl } = await startTestServer({ staticDir: tmpStatic });
+
+      const rootHtml = await fetch(`${baseUrl}/`).then((r) => r.text());
+      expect(rootHtml).toContain("ChessXU Single-Host SPA");
+
+      const spaRouteHtml = await fetch(`${baseUrl}/agents`).then((r) => r.text());
+      expect(spaRouteHtml).toContain("ChessXU Single-Host SPA");
+
+      const healthRes = await fetch(`${baseUrl}/api/health`);
+      expect(healthRes.status).toBe(200);
+      const healthJson = (await healthRes.json()) as { status: string; service: string };
+      expect(healthJson.status).toBe("ok");
+      expect(healthJson.service).toBe("chessxu-api");
+    } finally {
+      fs.rmSync(tmpStatic, { recursive: true, force: true });
+    }
+  });
 });

@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import express, { type NextFunction, type Request, type Response } from "express";
 import cors from "cors";
 import { ZodError } from "zod";
@@ -62,13 +64,19 @@ export function createApp(overrides: Partial<AppConfig> = {}): ApiContext {
   );
   app.use(express.json({ limit: "1mb" }));
 
-  app.get("/", (_req, res) => {
-    res.json({
-      status: "ok",
-      service: "chessxu-api",
-      health: "/api/health"
+  const hasFrontendBundle = Boolean(
+    config.staticDir && fs.existsSync(path.join(config.staticDir, "index.html"))
+  );
+
+  if (!hasFrontendBundle) {
+    app.get("/", (_req, res) => {
+      res.json({
+        status: "ok",
+        service: "chessxu-api",
+        health: "/api/health"
+      });
     });
-  });
+  }
 
   app.get("/api/health", (_req, res) => {
     const chain = getChainConfig(config.hskChainId);
@@ -162,6 +170,18 @@ export function createApp(overrides: Partial<AppConfig> = {}): ApiContext {
       next(error);
     }
   });
+
+  if (hasFrontendBundle && config.staticDir) {
+    const indexHtml = path.join(config.staticDir, "index.html");
+    app.use(express.static(config.staticDir));
+    app.get("*", (req, res, next) => {
+      if (req.path.startsWith("/api/")) {
+        next();
+        return;
+      }
+      res.sendFile(indexHtml);
+    });
+  }
 
   app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (error instanceof ZodError) {

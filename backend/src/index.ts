@@ -1,16 +1,22 @@
 import { createApp } from "./api/app.js";
 
 const { app, config, db } = createApp();
-const host = process.env.HOST || "0.0.0.0";
+const host = process.env.HOST?.trim();
 
-const server = app.listen(config.port, host, () => {
+const onListening = () => {
+  const bindLabel = host ? `http://${host}:${config.port}` : `port ${config.port}`;
   console.log(
-    `[ChessXU AI API] listening on http://${host}:${config.port} | chain=${config.hskChainId} | hspMode=${config.hspMode} | registry=${config.taskReceiptRegistryAddress ?? "not configured"}`
+    `[ChessXU AI] listening on ${bindLabel} | chain=${config.hskChainId} | hspMode=${config.hspMode} | frontend=${config.staticDir ? "bundled" : "api-only"} | registry=${config.taskReceiptRegistryAddress ?? "not configured"}`
   );
-});
+};
+
+// Omitting host when HOST is unset ensures seamless compatibility with Phusion Passenger (Namecheap cPanel)
+const server = host
+  ? app.listen(config.port, host, onListening)
+  : app.listen(config.port, onListening);
 
 function shutdown(signal: string) {
-  console.log(`[ChessXU AI API] received ${signal}, shutting down...`);
+  console.log(`[ChessXU AI] received ${signal}, shutting down...`);
   server.close(() => {
     try {
       db.close();
@@ -23,4 +29,3 @@ function shutdown(signal: string) {
 
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
-

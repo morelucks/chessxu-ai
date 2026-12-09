@@ -6,6 +6,8 @@ node_modules/
 # Build outputs
 dist/
 build/
+namecheap-deploy/
+chessxu-namecheap.zip
 *.tsbuildinfo
 
 # Environment & secrets

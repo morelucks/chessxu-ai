@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
@@ -5,6 +6,7 @@ import type { Hex } from "../shared/index.js";
 import type { LlmConfig } from "../agents/index.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(__dirname, "../../.env") });
 dotenv.config({ path: path.resolve(__dirname, "../../../.env") });
 dotenv.config();
 
@@ -12,6 +14,7 @@ export interface AppConfig {
   port: number;
   corsOrigin: string;
   sqlitePath: string;
+  staticDir?: string;
   hskRpcUrl: string;
   hskChainId: number;
   hspMode: "live" | "sandbox";
@@ -23,6 +26,17 @@ export interface AppConfig {
   taskReceiptRegistryAddress?: Hex;
   attesterPrivateKey?: Hex;
   llmConfig: LlmConfig;
+}
+
+function resolveStaticDir(env: NodeJS.ProcessEnv): string | undefined {
+  if (env.STATIC_DIR?.trim()) {
+    return path.resolve(env.STATIC_DIR.trim());
+  }
+  const bundledPublic = path.resolve(__dirname, "../../public");
+  if (fs.existsSync(path.join(bundledPublic, "index.html"))) {
+    return bundledPublic;
+  }
+  return undefined;
 }
 
 function parseHexEnv(value: string | undefined): Hex | undefined {
@@ -39,6 +53,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     port: Number(env.PORT || 4000),
     corsOrigin: env.CORS_ORIGIN || "http://localhost:5173",
     sqlitePath: env.SQLITE_PATH || path.resolve(process.cwd(), "data/chessxu.sqlite"),
+    staticDir: resolveStaticDir(env),
     hskRpcUrl: env.HSK_RPC_URL || "https://testnet.hsk.xyz",
     hskChainId: Number(env.HSK_CHAIN_ID || 133),
     hspMode,

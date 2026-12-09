@@ -7,10 +7,15 @@ import type {
   TaskType
 } from "./types";
 
-export const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:4000").replace(
-  /\/+$/,
-  ""
-);
+const rawApiBase = (import.meta.env.VITE_API_BASE_URL ?? "").trim();
+export const API_BASE =
+  rawApiBase === "/" || rawApiBase === "same-origin"
+    ? ""
+    : rawApiBase
+      ? rawApiBase.replace(/\/+$/, "")
+      : import.meta.env.DEV
+        ? "http://localhost:4000"
+        : "";
 
 export interface HealthResponse {
   status: string;
